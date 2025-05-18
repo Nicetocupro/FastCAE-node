@@ -525,6 +525,8 @@ namespace GUI {
 		// 		QMap<QString, QAction*> _externalActions{};
 		// ribbon customize
 		SARibbonActionsManager*	   m_ribbonActionMgr{};
+
+		void					   replaceWithMyCanvas();
 	};
 } // namespace GUI
 #endif

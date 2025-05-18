@@ -82,6 +82,16 @@
 #include "Common/Types.h"
 #include "PostInterface/AnimationToolBar.h"
 #include "PostInterface/RenderDirector.h"
+
+#include <qsplitter.h>
+#include <qlayout.h>
+#include <qinputdialog.h>
+#include <qtabwidget.h>
+#include "NodeEditor/view/canvasmodel.h"
+#include "NodeEditor/view/allnodelist.h"
+#include "NodeEditor/view/nodeinfo.h"
+#include "NodeEditor/view/nodecanvas.h"
+
 namespace GUI {
 	MainWindow::MainWindow(bool useRibbon)
 		: SARibbonMainWindow(nullptr, useRibbon)
@@ -155,6 +165,9 @@ namespace GUI {
 				QApplication::applicationDirPath() + "/customization.xml";
 			sa_apply_customize_from_xml_file(strCostomizePath, this, m_ribbonActionMgr);
 		}
+
+		// 替换画布
+		replaceWithMyCanvas();
 	}
 
 	MainWindow::~MainWindow()
@@ -1342,6 +1355,59 @@ namespace GUI {
 	SARibbonActionsManager* MainWindow::getActionManager()
 	{
 		return m_ribbonActionMgr;
+	}
+
+	void MainWindow::replaceWithMyCanvas()
+	{
+		// 获取当前画布区域（FastCAE 原有的 QMdiArea）
+		QMdiArea*	 oldCanvas	   = _ui->mdiArea;
+
+		// 创建你的模型和画布
+		CanvasModel* model		   = new CanvasModel(this);
+		NodeCanvas*	 myCanvas	   = new NodeCanvas(model, this);
+
+		// 创建新的中央部件
+		QWidget*	 centralWidget = new QWidget(this);
+
+		// 创建 QSplitter，用于组织左侧模板、中间画布和右侧属性面板
+		QSplitter*	 splitter	   = new QSplitter(Qt::Horizontal);
+
+		// 左侧模板列表
+		auto		 tab_widget	   = new QTabWidget;
+		tab_widget->setTabPosition(QTabWidget::North);
+		AllNodeList* all_node = new AllNodeList();
+		QString		 s1		  = QStringLiteral("输入节点");
+		QString		 s2		  = "Resource";
+		Q_EMIT all_node->add_item(s1, s2);
+		s1 = QStringLiteral("文本输入节点");
+		s2 = "TextResource";
+		Q_EMIT all_node->add_item(s1, s2);
+		s1 = QStringLiteral("输出节点");
+		s2 = "Display";
+		Q_EMIT all_node->add_item(s1, s2);
+		s1 = QStringLiteral("运算节点");
+		s2 = "Operation";
+		Q_EMIT all_node->add_item(s1, s2);
+		tab_widget->addTab(all_node, QStringLiteral("模板"));
+		tab_widget->addTab(new QWidget, QStringLiteral("使用"));
+
+		// 右侧属性面板
+		NodeInfo* current_node = new NodeInfo();
+
+		// 将组件添加到 QSplitter 中
+		splitter->addWidget(tab_widget);   // 左侧模板
+		splitter->addWidget(myCanvas);	   // 中间画布
+		splitter->addWidget(current_node); // 右侧属性面板
+
+		// 设置布局
+		QVBoxLayout* layout = new QVBoxLayout(centralWidget);
+		layout->setContentsMargins(0, 0, 0, 0);
+		layout->addWidget(splitter);
+
+		centralWidget->setLayout(layout);
+		this->setCentralWidget(centralWidget);
+
+		// 如果需要保留原来的 mdiArea，可以使用 QSplitter 或 QDockWidget 嵌套
 	}
 
 } // namespace GUI

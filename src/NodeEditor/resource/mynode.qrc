@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/MyNode">
+        <file>line.png</file>
+        <file>terminal.png</file>
+    </qresource>
+</RCC>

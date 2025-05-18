@@ -9,6 +9,7 @@
 #include <TopoDS_Face.hxx>
 #include <Bnd_Box.hxx>
 #include <BRepBndLib.hxx>
+#include <functional>
 #include "geometryCommandAPI.h"
 
 namespace Geometry {
