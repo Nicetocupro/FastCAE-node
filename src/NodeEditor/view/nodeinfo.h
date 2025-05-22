@@ -3,9 +3,9 @@
 #include <QTreeWidget>
 #include <qjsonobject.h>
 #include <qjsonarray.h>
-#include <QtNodes/GraphicsView>
 
-class NODE_EDITOR_PUBLIC NodeInfo : public QTreeWidget {
+class NodeInfo : public QTreeWidget
+{
 	Q_OBJECT
 
 public:

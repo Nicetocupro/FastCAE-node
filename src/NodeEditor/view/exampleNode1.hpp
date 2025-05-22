@@ -7,13 +7,10 @@
 
 class exampleNode1 : public BaseNodeDelegateModel
 {
+    NODE_MODEL_NAME("2i1o")
 public:
-    QString caption() const override { return QStringLiteral("exampleNode1"); }
-
     bool captionVisible() const override { return false; }
-
-    QString name() const override { return QStringLiteral("2i1o"); }
-
+    
     exampleNode1() : BaseNodeDelegateModel()
     {
         _inputPorts = {
@@ -30,3 +27,4 @@ public:
 
     void processInputs() override {}
 };
+REGISTER_NODE_MODEL(exampleNode1, "example");

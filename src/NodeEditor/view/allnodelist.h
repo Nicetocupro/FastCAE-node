@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QListWidget> // 修正头文件名称大小写（Qt标准）
+#include <qlistwidget.h>
 #include <QtNodes/DataFlowGraphicsScene>
 
 class NODE_EDITOR_PUBLIC AllNodeList : public QListWidget {
@@ -14,9 +14,8 @@ signals:
 	void add_item(QString& text, QString& model);
 
 protected:
-	// 声明支持的 MIME 类型
-	QStringList mimeTypes() const override
-	{
+	// 声明支持的MIME类型
+	QStringList mimeTypes() const override {
 		return QStringList() << "application/x-nodeitem";
 	}
 

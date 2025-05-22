@@ -1,20 +1,16 @@
 #include "EditableFeature.h"
 #include "NodePortEditorDialog.h"
-#include "DataTypeRegistry.hpp"
 #include "DynamicPortsNodeModel.h"
 
 #include <QDebug>
 #include <QWidget>
 
-EditableFeature::EditableFeature(DynamicPortsNodeModel* model, std::shared_ptr<DataTypeRegistry> registry)
-    : NodeStateAccessorFeature(model),
-      _registry(std::move(registry))
+EditableFeature::EditableFeature(DynamicPortsNodeModel* model)
+    : NodeStateAccessorFeature(model)
 {
     // _model is initialized in NodeStateAccessorFeature's constructor
     Q_ASSERT(_model != nullptr && "Model pointer cannot be null for NodeStateAccessorFeature base.");
     Q_ASSERT(static_cast<DynamicPortsNodeModel*>(_model) != nullptr && "Model must be a DynamicPortsNodeModel.");
-    // Check cast validity
-    Q_ASSERT(_registry != nullptr && "Registry pointer cannot be null.");
 }
 
 /**
@@ -28,15 +24,6 @@ void EditableFeature::showPortEditorDialog(QWidget* parent)
     // The dialog will then use getDynamicPortsNodeModel() and getRegistry() from this feature.
     NodePortEditorDialog editorDialog(this, parent);
     editorDialog.exec(); // Show the dialog modally
-}
-
-/**
- * @brief Returns the stored data type registry.
- * @return Shared pointer to the DataTypeRegistry.
- */
-std::shared_ptr<DataTypeRegistry> EditableFeature::getRegistry() const
-{
-    return _registry;
 }
 
 /**

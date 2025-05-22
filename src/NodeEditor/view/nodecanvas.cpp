@@ -37,11 +37,30 @@ NodeCanvas::NodeCanvas(CanvasModel* model, QWidget* parent)
 		});
 }
 
-void NodeCanvas::dragMoveEvent(QDragMoveEvent* event) {
-	event->accept();
+void NodeCanvas::dragEnterEvent(QDragEnterEvent *event)
+{
+	// 检查 NodeCanvas 是否能处理此MIME类型
+	if (event->mimeData()->hasFormat("application/x-nodeitem")) {
+		event->acceptProposedAction();
+	} else {
+		// 如果 NodeCanvas 不直接处理，则让基类处理，
+		// 这样事件可以传播到场景中的items
+		QGraphicsView::dragEnterEvent(event);
+	}
 }
 
-void NodeCanvas::dropEvent(QDropEvent* event)
+void NodeCanvas::dragMoveEvent(QDragMoveEvent *event)
+{
+	// 检查 NodeCanvas 是否能处理此MIME类型
+	if (event->mimeData()->hasFormat("application/x-nodeitem")) {
+		event->accept(); // 或者 event->acceptProposedAction();
+	} else {
+		// 如果 NodeCanvas 不直接处理，则让基类处理
+		QGraphicsView::dragMoveEvent(event);
+	}
+}
+
+void NodeCanvas::dropEvent(QDropEvent *event)
 {
 	if (event->mimeData()->hasFormat("application/x-nodeitem")) {
 		QByteArray data = event->mimeData()->data("application/x-nodeitem");
@@ -49,12 +68,17 @@ void NodeCanvas::dropEvent(QDropEvent* event)
 		QString modelType;
 		stream >> modelType;
 
-		// 创建节点
 		QPointF scenePos = mapToScene(event->pos());
 		if (m_model) {
 			m_model->addNode(scenePos, modelType);
-		}		
+		}
 		event->acceptProposedAction();
+	} else {
+		// 如果 NodeCanvas 不直接处理此MIME类型，
+		// 将事件传递给基类 QGraphicsView。
+		// QGraphicsView 的默认行为应该会将事件正确派发给
+		// 场景中位于鼠标下方的 QGraphicsItem。
+		QGraphicsView::dropEvent(event);
 	}
 }
 

@@ -17,18 +17,14 @@ class DataTypeRegistry;
 class EditableNodeModel : public DynamicPortsNodeModel, public EditableFeature
 {
     Q_OBJECT
-
+    NODE_MODEL_NAME("EditableNodeModel")
 public:
-    /**
-     * @brief Constructor.
-     * @param registry A shared pointer to the DataTypeRegistry, used for port type information.
-     */
-    explicit EditableNodeModel(std::shared_ptr<DataTypeRegistry> registry);
+
+    explicit EditableNodeModel();
     ~EditableNodeModel() override = default;
 
     // --- Metadata (from BaseNodeDelegateModel) ---
     QString caption() const override;
-    QString name() const override; // Unique type name for the registry
 
     // --- Computation logic (from BaseNodeDelegateModel) ---
     /**
@@ -43,8 +39,5 @@ public:
      * Overridden to use the EditableFeature to show the port editor dialog.
      */
     void onNodeDoubleClicked() override;
-
-private:
-    // No longer needs its own _dataTypeRegistry pointer as it's managed
-    // by DynamicPortsNodeModel and EditableFeature bases.
 };
+REGISTER_NODE_MODEL(EditableNodeModel, "example");

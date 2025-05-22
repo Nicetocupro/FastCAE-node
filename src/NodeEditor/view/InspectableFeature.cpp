@@ -3,11 +3,10 @@
 
 #include "NodeInfoDialog.h"
 
-InspectableFeature::InspectableFeature(BaseNodeDelegateModel* model, std::shared_ptr<DataTypeRegistry> registry)
-    : NodeStateAccessorFeature(model), _registry(std::move(registry))
+InspectableFeature::InspectableFeature(BaseNodeDelegateModel* model)
+    : NodeStateAccessorFeature(model)
 {
     Q_ASSERT(_model != nullptr);
-    Q_ASSERT(_registry != nullptr);
 }
 
 void InspectableFeature::showNodeInfoDialog(QWidget* parent)

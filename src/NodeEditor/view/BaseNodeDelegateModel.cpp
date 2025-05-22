@@ -4,11 +4,34 @@
 #include <QtCore/QJsonObject>
 #include <QDebug>
 
+#include "NodeStateChangeCommand.h"
+#include "CustomNodeData.h"
+
 BaseNodeDelegateModel::BaseNodeDelegateModel()
 {
     // 构造函数现在不做端口相关的初始化
     // _inputPorts, _outputPorts 由派生类填充
     // _inputData, _outputData 由 initializeDataVectors 初始化
+    connect(&_undoStack, &QUndoStack::canUndoChanged, this, [this](bool canUndo)
+    {
+        Q_EMIT undoRedoAvailabilityChanged(canUndo, _undoStack.canRedo());
+    });
+    connect(&_undoStack, &QUndoStack::canRedoChanged, this, [this](bool canRedo)
+    {
+        Q_EMIT undoRedoAvailabilityChanged(_undoStack.canUndo(), canRedo);
+    });
+}
+
+void BaseNodeDelegateModel::setNodeCaption(const QString& caption)
+{
+    if (_nodeCaption != caption)
+    {
+        createUndoableStateChange([this, caption]()
+        {
+            _nodeCaption = caption;
+            Q_EMIT nodeUpdated();
+        }, QObject::tr("Change Caption to '%1'").arg(caption));
+    }
 }
 
 // --- 端口信息 ---
@@ -54,10 +77,11 @@ void BaseNodeDelegateModel::setInData(std::shared_ptr<NodeData> data, PortIndex 
         // 检查数据是否实际更改（这里是简单的指针检查）
         if (_inputData[portIndex] != data)
         {
-            _inputData[portIndex] = data;
-
-            // 触发派生类实现的计算逻辑
-            processInputs();
+            createUndoableStateChange([this, data, portIndex]()
+            {
+                _inputData[portIndex] = data;
+                processInputs();
+            }, QObject::tr("Set Input Data on Port %1").arg(portIndex));
         }
     }
     else
@@ -93,95 +117,376 @@ std::shared_ptr<NodeData> BaseNodeDelegateModel::outData(PortIndex portIndex)
     }
 }
 
-// --- 持久化 ---
-QJsonObject BaseNodeDelegateModel::save() const
-{
-    QJsonObject modelJson = NodeDelegateModel::save();
-    return modelJson;
-}
-
-void BaseNodeDelegateModel::load(QJsonObject const& p)
-{
-    // 只加载 NodeDelegateModel 基类的属性
-    NodeDelegateModel::load(p);
-
-    // 清除旧的运行时数据状态（输入/输出缓存），因为连接和数据流会重新建立
-    std::fill(_inputData.begin(), _inputData.end(), nullptr);
-    std::fill(_outputData.begin(), _outputData.end(), nullptr);
-
-    // Also reset output for consistency
-    for(auto& port : _inputPorts) { port.connectionCount = 0; }
-    for(auto& port : _outputPorts) { port.connectionCount = 0; }
-}
-
 void BaseNodeDelegateModel::inputConnectionCreated(const ConnectionId& connectionId)
 {
-    qDebug() << caption() << ": Input connection created - " << connectionId.outNodeId << ":" << connectionId.outPortIndex << "->" << connectionId.inPortIndex;
+    qDebug() << caption() << ": Input connection created - " << connectionId.outNodeId << ":" << connectionId.
+        outPortIndex << "->" << connectionId.inPortIndex;
     PortIndex inPortIndex = connectionId.inPortIndex;
 
-    if (static_cast<size_t>(inPortIndex) < _inputPorts.size()) {
+    if (static_cast<size_t>(inPortIndex) < _inputPorts.size())
+    {
         _inputPorts[inPortIndex].connectionCount++;
         qDebug() << "  Input Port" << inPortIndex << "connection count:" << _inputPorts[inPortIndex].connectionCount;
-    } else {
+    }
+    else
+    {
         qWarning() << "  Invalid input port index" << inPortIndex << "in inputConnectionCreated.";
     }
 }
 
 void BaseNodeDelegateModel::inputConnectionDeleted(const ConnectionId& connectionId)
 {
-    qDebug() << caption() << ": Input connection deleted - " << connectionId.outNodeId << ":" << connectionId.outPortIndex << "->" << connectionId.inPortIndex;
+    qDebug() << caption() << ": Input connection deleted - " << connectionId.outNodeId << ":" << connectionId.
+        outPortIndex << "->" << connectionId.inPortIndex;
     PortIndex inPortIndex = connectionId.inPortIndex;
-    
+
     // Check index validity
-    if (static_cast<size_t>(inPortIndex) < _inputPorts.size()) {
-        if (_inputPorts[inPortIndex].connectionCount > 0) {
-             _inputPorts[inPortIndex].connectionCount--; // Decrement count
-        } else {
-             // This shouldn't happen if signals are balanced, but good to note.
-             qWarning() << "  Input Port" << inPortIndex << "connection count already zero before delete signal.";
+    if (static_cast<size_t>(inPortIndex) < _inputPorts.size())
+    {
+        if (_inputPorts[inPortIndex].connectionCount > 0)
+        {
+            _inputPorts[inPortIndex].connectionCount--; // Decrement count
+        }
+        else
+        {
+            // This shouldn't happen if signals are balanced, but good to note.
+            qWarning() << "  Input Port" << inPortIndex << "connection count already zero before delete signal.";
         }
         qDebug() << "  Input Port" << inPortIndex << "connection count:" << _inputPorts[inPortIndex].connectionCount;
 
         // Invalidate data and recompute ONLY if it becomes completely disconnected (count is 0)
-        if (_inputPorts[inPortIndex].connectionCount == 0) {
-             if (static_cast<size_t>(inPortIndex) < _inputData.size() && _inputData[inPortIndex] != nullptr) {
+        if (_inputPorts[inPortIndex].connectionCount == 0)
+        {
+            if (static_cast<size_t>(inPortIndex) < _inputData.size() && _inputData[inPortIndex] != nullptr)
+            {
                 _inputData[inPortIndex].reset(); // Invalidate data
                 processInputs(); // Recompute with missing data
                 qDebug() << "  Input Port" << inPortIndex << "became disconnected. Data invalidated and recomputed.";
-             }
+            }
         }
-    } else {
-         qWarning() << "  Invalid input port index" << inPortIndex << "in inputConnectionDeleted.";
+    }
+    else
+    {
+        qWarning() << "  Invalid input port index" << inPortIndex << "in inputConnectionDeleted.";
     }
 }
 
 void BaseNodeDelegateModel::outputConnectionCreated(const ConnectionId& connectionId)
 {
-    qDebug() << caption() << ": Output connection created - " << connectionId.outPortIndex << "->" << connectionId.inNodeId << ":" << connectionId.inPortIndex;
+    qDebug() << caption() << ": Output connection created - " << connectionId.outPortIndex << "->" << connectionId.
+        inNodeId << ":" << connectionId.inPortIndex;
     PortIndex outPortIndex = connectionId.outPortIndex;
-    
-    if (static_cast<size_t>(outPortIndex) < _outputPorts.size()) {
-         _outputPorts[outPortIndex].connectionCount++;
-         qDebug() << "  Output Port" << outPortIndex << "connection count:" << _outputPorts[outPortIndex].connectionCount;
-    } else {
-         qWarning() << "  Invalid output port index" << outPortIndex << "in outputConnectionCreated.";
+
+    if (static_cast<size_t>(outPortIndex) < _outputPorts.size())
+    {
+        _outputPorts[outPortIndex].connectionCount++;
+        qDebug() << "  Output Port" << outPortIndex << "connection count:" << _outputPorts[outPortIndex].
+            connectionCount;
+    }
+    else
+    {
+        qWarning() << "  Invalid output port index" << outPortIndex << "in outputConnectionCreated.";
     }
 }
 
 void BaseNodeDelegateModel::outputConnectionDeleted(const ConnectionId& connectionId)
 {
-    qDebug() << caption() << ": Output connection deleted - " << connectionId.outPortIndex << "->" << connectionId.inNodeId << ":" << connectionId.inPortIndex;
-     PortIndex outPortIndex = connectionId.outPortIndex;
-    
-     // Check index validity
-    if (static_cast<size_t>(outPortIndex) < _outputPorts.size()) {
-        if (_outputPorts[outPortIndex].connectionCount > 0) {
+    qDebug() << caption() << ": Output connection deleted - " << connectionId.outPortIndex << "->" << connectionId.
+        inNodeId << ":" << connectionId.inPortIndex;
+    PortIndex outPortIndex = connectionId.outPortIndex;
+
+    // Check index validity
+    if (static_cast<size_t>(outPortIndex) < _outputPorts.size())
+    {
+        if (_outputPorts[outPortIndex].connectionCount > 0)
+        {
             _outputPorts[outPortIndex].connectionCount--; // Decrement count
-        } else {
+        }
+        else
+        {
             qWarning() << "  Output Port" << outPortIndex << "connection count already zero before delete signal.";
         }
-         qDebug() << "  Output Port" << outPortIndex << "connection count:" << _outputPorts[outPortIndex].connectionCount;
-    } else {
-         qWarning() << "  Invalid output port index" << outPortIndex << "in outputConnectionDeleted.";
+        qDebug() << "  Output Port" << outPortIndex << "connection count:" << _outputPorts[outPortIndex].
+            connectionCount;
+    }
+    else
+    {
+        qWarning() << "  Invalid output port index" << outPortIndex << "in outputConnectionDeleted.";
+    }
+}
+
+void BaseNodeDelegateModel::createUndoableStateChange(const QJsonObject& oldState, const QJsonObject& newState,
+                                                      const QString& commandText)
+{
+    // Only push a command if the state actually changed.
+    // A simple QJsonObject comparison might be expensive.
+    // For now, we assume a change if the function was called.
+    // A more robust check might involve comparing oldState and newState here if performance allows.
+    if (oldState != newState)
+    {
+        // Basic check, might not be deep enough for all cases
+        NodeStateChangeCommand* command = new NodeStateChangeCommand(this, oldState, newState);
+        command->setText(commandText);
+        _undoStack.push(command);
+    }
+    else
+    {
+        qDebug() << "createUndoableStateChange: State did not change, no command pushed.";
+    }
+}
+
+void BaseNodeDelegateModel::createUndoableStateChange(std::function<void()> stateChangeFunction,
+                                                      const QString& commandText)
+{
+    QJsonObject oldState = this->save();
+    stateChangeFunction(); // Execute the function that actually changes the state
+    QJsonObject newState = this->save();
+    createUndoableStateChange(oldState, newState, commandText);
+}
+
+bool BaseNodeDelegateModel::undo()
+{
+    if (_undoStack.canUndo())
+    {
+        _undoStack.undo();
+        return true;
+    }
+    return false;
+}
+
+bool BaseNodeDelegateModel::redo()
+{
+    if (_undoStack.canRedo())
+    {
+        _undoStack.redo();
+        return true;
+    }
+    return false;
+}
+
+void BaseNodeDelegateModel::clearUndoStack()
+{
+    _undoStack.clear(); // This also updates canUndo/canRedo signals
+}
+
+
+// --- Helper function to save a single NodeData shared pointer ---
+QJsonValue saveNodeData(std::shared_ptr<NodeData> dataPtr)
+{
+    if (!dataPtr)
+    {
+        return QJsonValue::Null; // Save null for empty data slots
+    }
+
+    QJsonObject dataObj;
+    dataObj["typeId"] = dataPtr->type().id;
+
+    // Attempt to cast to CustomNodeData and save its value
+    CustomNodeData* customData = dynamic_cast<CustomNodeData*>(dataPtr.get());
+    if (customData)
+    {
+        dataObj["value"] = customData->toJsonValue();
+        dataObj["valueSaved"] = true; // Indicate that value was successfully saved
+    }
+    else
+    {
+        qWarning() << "saveNodeData: NodeData for type" << dataPtr->type().id <<
+            "is not CustomNodeData, cannot save its value.";
+        dataObj["valueSaved"] = false; // Indicate that value was NOT saved
+        // Don't include a "value" key if not saved
+    }
+    return dataObj;
+}
+
+// --- Helper function to load a single NodeData shared pointer ---
+std::shared_ptr<NodeData> loadNodeData(const QJsonValue& jsonVal)
+{
+    if (jsonVal.isNull())
+    {
+        return nullptr; // Load null for null entries
+    }
+
+    if (!jsonVal.isObject())
+    {
+        qWarning() << "loadNodeData: Invalid JSON value for NodeData.";
+        return nullptr;
+    }
+
+    QJsonObject dataObj = jsonVal.toObject();
+    if (!dataObj.contains("typeId") || !dataObj["typeId"].isString())
+    {
+        qWarning() << "loadNodeData: Missing or invalid 'typeId' in JSON object.";
+        return nullptr;
+    }
+    QString typeId = dataObj["typeId"].toString();
+
+
+    std::shared_ptr<NodeData> loadedData = DataTypeRegistry::instance().createDataInstance(typeId);
+
+    if (!loadedData)
+    {
+        qWarning() << "loadNodeData: Failed to create data instance for type:" << typeId << ". Is it registered?";
+        return nullptr; // Failed to create instance
+    }
+
+    // Check if value was intended to be saved and if it's a CustomNodeData
+    // Check valueSaved flag first to know if we should expect a value
+    if (dataObj.contains("valueSaved") && dataObj["valueSaved"].toBool())
+    {
+        CustomNodeData* customData = dynamic_cast<CustomNodeData*>(loadedData.get());
+        if (customData)
+        {
+            if (dataObj.contains("value"))
+            {
+                if (!customData->fromJsonValue(dataObj["value"]))
+                {
+                    qWarning() << "loadNodeData: Failed to set value for type" << typeId << "from QVariant.";
+                    // Instance was created, but value couldn't be set. Return the empty instance.
+                }
+            }
+            else
+            {
+                qWarning() << "loadNodeData: 'valueSaved' is true but no 'value' key found for type" << typeId;
+                // Instance was created, but value couldn't be loaded.
+            }
+        }
+        else
+        {
+            qWarning() << "loadNodeData: 'valueSaved' is true but loaded data is not CustomNodeData for type" << typeId;
+            // Instance was created, but it's not CustomNodeData, value couldn't be loaded.
+        }
+    }
+    else
+    {
+        // 'valueSaved' was false or missing. The instance was created, but no value is expected to be loaded into it.
+        // This is valid if the data type doesn't support CustomNodeData or wasn't intended to save state this way.
+    }
+
+    return loadedData;
+}
+
+QJsonObject BaseNodeDelegateModel::save() const
+{
+    QJsonObject modelJson = NodeDelegateModel::save();
+    modelJson["caption"] = _nodeCaption; // Save the current caption
+
+    // Saving input ports info (definitions) and output ports info (definitions)
+    // is NOT done in the base class. This is the responsibility of derived classes
+    // like DynamicPortsNodeModel if their ports are dynamic.
+
+    // Save input data (Save data content)
+    QJsonArray inputDataArray;
+    for (const auto& dataPtr : _inputData)
+    {
+        inputDataArray.append(saveNodeData(dataPtr));
+    }
+    modelJson["inputData"] = inputDataArray;
+
+    // Check if output data should be saved
+    if (shouldSaveOutputData())
+    {
+        // Check the new virtual method
+        QJsonArray outputDataArray;
+        for (const auto& dataPtr : _outputData)
+        {
+            outputDataArray.append(saveNodeData(dataPtr));
+        }
+        modelJson["outputData"] = outputDataArray;
+        modelJson["outputDataSaved"] = true; // Add a flag to indicate output data was saved
+    }
+    else
+    {
+        modelJson["outputDataSaved"] = false; // Indicate output data was NOT saved
+    }
+
+    // Add any other common base class parameters/state here if needed.
+
+    qDebug() << "BaseNodeDelegateModel::save" << modelJson;
+    return modelJson;
+}
+
+void BaseNodeDelegateModel::load(QJsonObject const& p)
+{
+    NodeDelegateModel::load(p);
+
+    // Load the caption
+    if (p.contains("caption") && p["caption"].isString())
+    {
+        _nodeCaption = p["caption"].toString();
+    }
+    else
+    {
+        // Fallback: if no caption found, use default caption
+        _nodeCaption = "New Node";
+    }
+
+    // Loading input/output port definitions (_inputPorts, _outputPorts) is typically NOT
+    // done in the base class. It's the responsibility of derived classes if their ports are dynamic.
+    // For static-port nodes, the ports are defined in the constructor when the node is created.
+
+    // IMPORTANT: Assumes _inputData and _outputData vectors have ALREADY been sized
+    // correctly based on the node type's static port definitions (in the constructor)
+    // OR correctly sized by a derived class (like DynamicPortsNodeModel) AFTER loading
+    // the dynamic port definitions.
+
+    // Load input data values
+    if (p.contains("inputData") && p["inputData"].isArray())
+    {
+        QJsonArray inputDataArray = p["inputData"].toArray();
+        // Load up to the size of the current input data vector, ignoring excess in JSON
+        int dataToLoadCount = std::min(inputDataArray.size(), (int)_inputData.size());
+
+        for (int i = 0; i < dataToLoadCount; ++i)
+        {
+            _inputData[i] = loadNodeData(inputDataArray[i]);
+        }
+        // If JSON array was smaller, remaining _inputData elements stay as initialized (likely nullptr)
+    }
+    else
+    {
+        // If no inputData array in JSON, inputs remain as initialized (e.g., default values or nullptr)
+        qWarning() << "BaseNodeDelegateModel::load: No 'inputData' array found or invalid in JSON.";
+    }
+
+    bool outputDataWasSaved = p.contains("outputDataSaved") && p["outputDataSaved"].toBool();
+    bool outputDataLoadedSuccessfully = false;
+
+    // Check if output data should have been saved and if it exists in the JSON
+    if (outputDataWasSaved && shouldSaveOutputData() && p.contains("outputData") && p["outputData"].isArray())
+    {
+        QJsonArray outputDataArray = p["outputData"].toArray();
+        // Load up to the size of the current output data vector
+        int dataToLoadCount = std::min(outputDataArray.size(), (int)_outputData.size());
+
+        for (int i = 0; i < dataToLoadCount; ++i)
+        {
+            _outputData[i] = loadNodeData(outputDataArray[i]);
+        }
+        outputDataLoadedSuccessfully = true; // Indicate successful loading attempt
+        qDebug() << "BaseNodeDelegateModel::load: Output data loaded from JSON.";
+    }
+    else if (shouldSaveOutputData() && !outputDataWasSaved)
+    {
+        // Case where the node *should* save output data but it wasn't found in the JSON
+        qWarning() <<
+            "BaseNodeDelegateModel::load: Node configured to save output data, but 'outputData' was not found or 'outputDataSaved' is false in JSON. Outputs will be recomputed.";
+    }
+    else
+    {
+        // Case where the node is NOT configured to save output data, or JSON is invalid
+        qDebug() <<
+            "BaseNodeDelegateModel::load: Node not configured to save output data or JSON invalid. Outputs will be recomputed.";
+    }
+
+    // Trigger recalculation ONLY if output data was NOT successfully loaded.
+    // This ensures outputs are consistent with the loaded inputs/state,
+    // especially when loading outputs is skipped or fails.
+    if (!outputDataLoadedSuccessfully)
+    {
+        processInputs();
+    }
+    else
+    {
+        qDebug() << "BaseNodeDelegateModel::load: Output data loaded, processInputs skipped.";
     }
 }

@@ -1,11 +1,8 @@
 #pragma once
 
 #include <QtCore/QObject>
-#include <QtGui/QPixmap> // Include QPixmap header
 #include <QtWidgets/QLabel>
-
-#include <QtNodes/NodeDelegateModel>
-#include <QtNodes/NodeDelegateModelRegistry> // Include if you plan to register it
+#include "NodeModelRegistration.h"
 
 // Forward declaration is sufficient here if PixmapData isn't used
 // #include "PixmapData.hpp" 
@@ -25,7 +22,8 @@ using QtNodes::PortType;
  */
 class StaticImageDisplayModel : public NodeDelegateModel
 {
-    Q_OBJECT // Good practice, even if no signals/slots are used initially
+    Q_OBJECT
+    NODE_MODEL_NAME("StaticImageDisplayModel")
 
 public:
     /**
@@ -40,8 +38,6 @@ public:
     //--- Node Metadata ---
 
     QString caption() const override { return QString("Static Image"); }
-
-    QString name() const override { return QString("StaticImageDisplayModel"); }
 
     // Optional: provide a more specific model name if needed
     // virtual QString modelName() const override { return QString("Static Image Display"); }
@@ -76,3 +72,7 @@ private:
     QLabel *_label;   // The widget displaying the image
     QPixmap _pixmap;  // The loaded static image data
 };
+REGISTER_NODE_MODEL_WITH_FACTORY(StaticImageDisplayModel, "ImageNode", []()
+    {
+        return std::make_unique<StaticImageDisplayModel>(":/MyNode/terminal.png");
+    })

@@ -1,12 +1,10 @@
 #include "DynamicPortsNodeModel.h"
-#include "DataTypeRegistry.hpp"
+#include "DataTypeRegistry.h"
 
 #include <QtCore/QJsonArray>
 #include <QDebug>
 
-DynamicPortsNodeModel::DynamicPortsNodeModel(std::shared_ptr<DataTypeRegistry> registry)
-    : BaseNodeDelegateModel(),
-      _dataTypeRegistry(registry)
+DynamicPortsNodeModel::DynamicPortsNodeModel() : BaseNodeDelegateModel()
 {
 }
 
@@ -19,11 +17,6 @@ std::vector<PortInfo>& DynamicPortsNodeModel::getPortVector(PortType portType)
 const std::vector<PortInfo>& DynamicPortsNodeModel::getPortVector(PortType portType) const
 {
     return (portType == PortType::In) ? _inputPorts : _outputPorts;
-}
-
-const std::vector<PortInfo>& DynamicPortsNodeModel::getPorts(PortType portType) const
-{
-    return getPortVector(portType);
 }
 
 std::vector<std::shared_ptr<NodeData>>& DynamicPortsNodeModel::getDataVector(PortType portType)
@@ -72,7 +65,7 @@ PortIndex DynamicPortsNodeModel::addPort(PortType portType, const QString& name,
     std::vector<PortInfo>& ports = getPortVector(portType);
     std::vector<std::shared_ptr<NodeData>>& dataVec = getDataVector(portType);
     PortIndex newIndex = static_cast<PortIndex>(ports.size());
-    
+
     // 1. Emit standard signal BEFORE changing data
     Q_EMIT portsAboutToBeInserted(portType, newIndex, newIndex);
 
@@ -80,7 +73,7 @@ PortIndex DynamicPortsNodeModel::addPort(PortType portType, const QString& name,
     ports.emplace_back(name, dataType, defaultValue);
     dataVec.resize(ports.size());
 
-    for (auto port: ports)
+    for (auto port : ports)
     {
         qDebug() << port.name << "   ";
     }
@@ -90,7 +83,7 @@ PortIndex DynamicPortsNodeModel::addPort(PortType portType, const QString& name,
 
     // 4. Signal general update if needed for visual refresh beyond port add/remove
     Q_EMIT nodeUpdated();
-    
+
     qDebug() << caption() << ": Added" << (portType == PortType::In ? "input" : "output") << "port" << newIndex << "'"
         << name << "'";
     return newIndex;
@@ -172,7 +165,7 @@ bool DynamicPortsNodeModel::editPort(PortType portType, PortIndex index, const Q
         ports[index].name = newName;
         ports[index].dataType = newDataType;
         ports[index].defaultValue = newDefaultValue;
-        
+
         if (static_cast<size_t>(index) < dataVec.size())
         {
             dataVec[index].reset(); // Reset the data for the "new" port type
@@ -198,9 +191,9 @@ bool DynamicPortsNodeModel::editPort(PortType portType, PortIndex index, const Q
     }
 
     qDebug() << caption() << ": Edited (via delete/insert simulation)"
-         << (portType == PortType::In ? "input" : "output") << "port" << index
-         << "(old name: '" << oldName << "', new name: '" << newName << "')";
-    
+        << (portType == PortType::In ? "input" : "output") << "port" << index
+        << "(old name: '" << oldName << "', new name: '" << newName << "')";
+
     return changed;
 }
 
@@ -211,7 +204,8 @@ void DynamicPortsNodeModel::movePort(PortType portType, PortIndex oldIndex, Port
     size_t count = ports.size();
 
     if (oldIndex < 0 || static_cast<size_t>(oldIndex) >= count ||
-        newIndex < 0 || static_cast<size_t>(newIndex) >= count || // newIndex can be == count for appending, but here it's within current bounds
+        newIndex < 0 || static_cast<size_t>(newIndex) >= count ||
+        // newIndex can be == count for appending, but here it's within current bounds
         oldIndex == newIndex)
     {
         // qWarning() << caption() << ": Invalid indices for movePort (" << oldIndex << "->" << newIndex << ")"; // Already logged
@@ -221,7 +215,8 @@ void DynamicPortsNodeModel::movePort(PortType portType, PortIndex oldIndex, Port
     // --- Simulate Delete from oldIndex ---
     // 1. Store the data of the port being moved
     PortInfo movedPortInfo = ports[oldIndex]; // Make a copy
-    std::shared_ptr<NodeData> movedData = (static_cast<size_t>(oldIndex) < dataVec.size()) ? dataVec[oldIndex] : nullptr; // Make a copy
+    std::shared_ptr<NodeData> movedData =
+        (static_cast<size_t>(oldIndex) < dataVec.size()) ? dataVec[oldIndex] : nullptr; // Make a copy
 
     // 2. Emit signal BEFORE removing from oldIndex
     Q_EMIT portsAboutToBeDeleted(portType, oldIndex, oldIndex);
@@ -230,13 +225,15 @@ void DynamicPortsNodeModel::movePort(PortType portType, PortIndex oldIndex, Port
     ports.erase(ports.begin() + oldIndex);
     if (static_cast<size_t>(oldIndex) < dataVec.size()) // dataVec size might already be different if previously smaller
     {
-         dataVec.erase(dataVec.begin() + oldIndex);
+        dataVec.erase(dataVec.begin() + oldIndex);
     }
     // If dataVec was smaller than ports vector, erasing from ports might make them equal or dataVec still smaller.
     // Ensure dataVec is consistent with ports vector after erase, though ideally they should always match.
-    if(dataVec.size() != ports.size()){
+    if (dataVec.size() != ports.size())
+    {
         qWarning() << caption() << ": dataVec size mismatch after erasing for movePort. Resizing.";
-        dataVec.resize(ports.size()); // Resize to maintain consistency, new elements are default-constructed (nullptr for shared_ptr)
+        dataVec.resize(ports.size());
+        // Resize to maintain consistency, new elements are default-constructed (nullptr for shared_ptr)
     }
 
 
@@ -270,15 +267,18 @@ void DynamicPortsNodeModel::movePort(PortType portType, PortIndex oldIndex, Port
     }
     else // Should not happen if ports and dataVec are kept in sync and newIndex is valid for ports
     {
-        qWarning() << caption() << ": dataVec size too small for inserting at newIndex during movePort. Appending and resizing.";
+        qWarning() << caption() <<
+            ": dataVec size too small for inserting at newIndex during movePort. Appending and resizing.";
         dataVec.push_back(std::move(movedData)); // Append if index is out of bounds but should be last
         dataVec.resize(ports.size()); // Ensure consistency
     }
-     if(dataVec.size() != ports.size()){ // Final consistency check
+    if (dataVec.size() != ports.size())
+    {
+        // Final consistency check
         qWarning() << caption() << ": dataVec size mismatch after inserting for movePort. Resizing.";
         dataVec.resize(ports.size());
     }
-    
+
     // 7. Emit signal AFTER inserting at newIndex
     Q_EMIT portsInserted();
 
@@ -286,9 +286,136 @@ void DynamicPortsNodeModel::movePort(PortType portType, PortIndex oldIndex, Port
     Q_EMIT nodeUpdated();
 
     qDebug() << caption() << ": Moved (via delete/insert simulation)"
-             << (portType == PortType::In ? "input" : "output") << "port from" << oldIndex
-             << "to" << newIndex;
+        << (portType == PortType::In ? "input" : "output") << "port from" << oldIndex
+        << "to" << newIndex;
 }
+
+// Helper function for NodeDataType to QJsonObject conversion
+QJsonObject nodeDataTypeToJson(const QtNodes::NodeDataType& type)
+{
+    QJsonObject obj;
+    obj["id"] = type.id;
+    obj["name"] = type.name;
+    return obj;
+}
+
+// Helper function for QJsonObject to NodeDataType conversion
+QtNodes::NodeDataType jsonToNodeDataType(const QJsonObject& obj)
+{
+    return {obj["id"].toString(), obj["name"].toString()};
+}
+
+// Helper function for PortInfo to QJsonObject conversion
+QJsonObject portInfoToJson(const PortInfo& info)
+{
+    QJsonObject obj;
+    obj["name"] = info.name;
+    obj["dataType"] = nodeDataTypeToJson(info.dataType);
+    if (info.defaultValue.isValid())
+    {
+        obj["defaultValue"] = QJsonValue::fromVariant(info.defaultValue);
+    }
+    // policy and connectionCount are runtime state and not typically persisted with the node definition
+    return obj;
+}
+
+// Helper function for QJsonObject to PortInfo conversion
+PortInfo jsonToPortInfo(const QJsonObject& obj)
+{
+    QString name = obj["name"].toString();
+    QtNodes::NodeDataType dataType = jsonToNodeDataType(obj["dataType"].toObject());
+    QVariant defaultValue = obj["defaultValue"].toVariant();
+    return PortInfo(name, dataType, defaultValue);
+}
+
+QJsonObject DynamicPortsNodeModel::save() const
+{
+    // Call the base class save method first to save caption and data
+    QJsonObject modelJson = BaseNodeDelegateModel::save();
+
+    // Now, add the dynamic port definitions
+    QJsonArray inputPortsArray;
+    for (const auto& portInfo : _inputPorts)
+    {
+        inputPortsArray.append(portInfoToJson(portInfo));
+    }
+    modelJson["dynamicInputPorts"] = inputPortsArray; // Use a distinct key
+
+    QJsonArray outputPortsArray;
+    for (const auto& portInfo : _outputPorts)
+    {
+        outputPortsArray.append(portInfoToJson(portInfo));
+    }
+    modelJson["dynamicOutputPorts"] = outputPortsArray; // Use a distinct key
+
+    qDebug() << "DynamicPortsNodeModel saved state.";
+    qDebug() << "DynamicPortsNodeModel::save" << modelJson;
+    return modelJson;
+}
+
+void DynamicPortsNodeModel::load(QJsonObject const& p)
+{
+    // load the dynamic port definitions
+    _inputPorts.clear();
+    if (p.contains("dynamicInputPorts") && p["dynamicInputPorts"].isArray())
+    {
+        QJsonArray inputPortsArray = p["dynamicInputPorts"].toArray();
+        _inputPorts.reserve(inputPortsArray.size());
+        for (const QJsonValue val : inputPortsArray)
+        {
+            if (val.isObject())
+            {
+                _inputPorts.push_back(jsonToPortInfo(val.toObject()));
+            }
+            else
+            {
+                qWarning() << "DynamicPortsNodeModel::load: Invalid dynamic input port entry in JSON.";
+            }
+        }
+    }
+    else
+    {
+        qWarning() <<
+            "DynamicPortsNodeModel::load: No 'dynamicInputPorts' array found or invalid in JSON. Using default ports.";
+    }
+
+    _outputPorts.clear();
+    if (p.contains("dynamicOutputPorts") && p["dynamicOutputPorts"].isArray())
+    {
+        QJsonArray outputPortsArray = p["dynamicOutputPorts"].toArray();
+        _outputPorts.reserve(outputPortsArray.size());
+        for (const QJsonValue val : outputPortsArray)
+        {
+            if (val.isObject())
+            {
+                _outputPorts.push_back(jsonToPortInfo(val.toObject()));
+            }
+            else
+            {
+                qWarning() << "DynamicPortsNodeModel::load: Invalid dynamic output port entry in JSON.";
+            }
+        }
+    }
+    else
+    {
+        qWarning() <<
+            "DynamicPortsNodeModel::load: No 'dynamicOutputPorts' array found or invalid in JSON. Using default ports.";
+    }
+
+    // IMPORTANT: After loading dynamic ports, re-initialize data vectors
+    // This resizes _inputData and _outputData to match the newly loaded ports.
+    // It also attempts to set default values for loaded input ports.
+    initializeDataVectors();
+
+    // Now, call the base class's load method.
+    // At this point, _inputData and _outputData are already correctly sized.
+    // BaseNodeDelegateModel::load will then load the caption and the actual
+    // NodeData values into the prepared _inputData and _outputData vectors.
+    BaseNodeDelegateModel::load(p);
+
+    qDebug() << "DynamicPortsNodeModel loaded state.";
+}
+
 
 #if 0
 void DynamicPortsNodeModel::swapPort(PortType portType, PortIndex index1, PortIndex index2)

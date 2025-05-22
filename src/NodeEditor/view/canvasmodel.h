@@ -8,7 +8,8 @@ using QtNodes::DataFlowGraphModel;
 using QtNodes::NodeDelegateModelRegistry;
 
 class NODE_EDITOR_PUBLIC CanvasModel : public QObject {
-	Q_OBJECT
+    Q_OBJECT
+
 public:
     CanvasModel(QObject* parent = nullptr);
     ~CanvasModel() = default;

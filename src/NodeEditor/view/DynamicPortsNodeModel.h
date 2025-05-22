@@ -1,8 +1,7 @@
 #pragma once
 
 #include "BaseNodeDelegateModel.h" // Base class
-#include <memory>                       // For std::shared_ptr for registry
-#include <functional>                   // For std::function in load
+#include <memory>
 
 // Forward declare DataTypeRegistry if needed
 class DataTypeRegistry;
@@ -19,12 +18,8 @@ class DynamicPortsNodeModel : public BaseNodeDelegateModel
     Q_OBJECT
 
 public:
-    /**
-     * @brief Constructor.
-     * @param registry Shared pointer to the data type registry (optional, for loading/editing).
-     */
-    DynamicPortsNodeModel(std::shared_ptr<DataTypeRegistry> registry = nullptr);
 
+    DynamicPortsNodeModel();
     ~DynamicPortsNodeModel() override = default;
 
     // --- Metadata (Must be implemented by final concrete node) ---
@@ -46,13 +41,13 @@ public:
     // --- Computation Hook (Must be implemented by final concrete node) ---
     // void processInputs() override = 0; // Inherited pure virtual
 
-    const std::vector<PortInfo>& getPorts(PortType portType) const;
+    // Override save and load to handle dynamic ports
+    virtual QJsonObject save() const override;
+    virtual void load(QJsonObject const &p) override;
+
 protected:
     // Helpers remain the same
     std::vector<PortInfo>& getPortVector(PortType portType);
     const std::vector<PortInfo>& getPortVector(PortType portType) const;
     std::vector<std::shared_ptr<NodeData>>& getDataVector(PortType portType);
-
-private:
-    std::shared_ptr<DataTypeRegistry> _dataTypeRegistry; // Optional registry reference
 };

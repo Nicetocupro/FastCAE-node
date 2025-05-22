@@ -8,14 +8,11 @@
 
 class exampleNode4 : public InspectableNodeModel
 {
+    NODE_MODEL_NAME("show")
 public:
-    QString caption() const override { return QStringLiteral("exampleNode4"); }
-
     bool captionVisible() const override { return false; }
-
-    QString name() const override { return QStringLiteral("show"); }
-
-    exampleNode4(std::shared_ptr<DataTypeRegistry> registry) : InspectableNodeModel(registry)
+    
+    exampleNode4() : InspectableNodeModel()
     {
         _inputPorts = {
             {"1", IntData::Type, 0},
@@ -43,9 +40,6 @@ public:
     void onNodeContextMenu(QPointF const pos) override
     {
         qDebug() << "onNodeContextMenu";
-
-        this->_inputData;
-        this->_outputData;
     }
-    
 };
+REGISTER_NODE_MODEL(exampleNode4, "example");

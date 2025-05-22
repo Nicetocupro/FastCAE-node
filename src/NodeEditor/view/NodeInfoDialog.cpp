@@ -1,8 +1,8 @@
 #include "NodeInfoDialog.h"
 
 #include "InputValueDialog.h"
-#include "DataTypeRegistry.hpp"
-#include "CustomNodeData.hpp"
+#include "DataTypeRegistry.h"
+#include "CustomNodeData.h"
 #include "InspectableNodeModel.h"
 
 #include <QtWidgets>
@@ -27,14 +27,6 @@ NodeInfoDialog::NodeInfoDialog(InspectableFeature* feature,
         // Handle error: model pointer is null
         QMessageBox::critical(this, tr("Error"), tr("Node model is null."));
         return;
-    }
-    if (!_feature->getRegistry())
-    {
-        // Handle error: registry pointer is null (needed for setting values)
-        QMessageBox::warning(this, tr("Warning"),
-                             tr("DataTypeRegistry is null. Setting input values will be disabled."));
-        // Setting values might be disabled later if _registry is null
-        // return
     }
 
     setWindowTitle(tr("Node Information: %1").arg(_feature->getModel()->caption())); // 设置窗口标题“节点信息：...”
@@ -139,7 +131,7 @@ void NodeInfoDialog::populateTables()
 
         // --- CHANGED: Set Value Button Logic ---
         // Enable button only if connection count is 0 and registry exists
-        if (portInfo.connectionCount == 0 && _feature->getRegistry())
+        if (portInfo.connectionCount == 0)
         {
             QPushButton* setButton = new QPushButton(tr("Set...")); // “设置...”
             setButton->setProperty("portIndex", QVariant::fromValue(i));
@@ -232,7 +224,7 @@ void NodeInfoDialog::displayValueInCell(QTableWidget* table, int row, int col,
 void NodeInfoDialog::onSetInputValueClicked()
 {
     QPushButton* button = qobject_cast<QPushButton*>(sender()); // Get the button that was clicked
-    if (!button || !_feature || !_feature->getRegistry()) return;
+    if (!button || !_feature) return;
 
     bool ok;
     PortIndex portIndex = button->property("portIndex").toUInt(&ok); // Retrieve port index from property
@@ -261,71 +253,49 @@ void NodeInfoDialog::onSetInputValueClicked()
     {
         // User clicked OK
         QString newValueStr = valueDialog.getTextValue();
+        BaseNodeDelegateModel* model = _feature->getModel(); // Get a pointer to the model.
 
-        NodeDataType dataType = _feature->getModel()->dataType(PortType::In, portIndex); // Get the required data type
+        NodeDataType dataType = model->dataType(PortType::In, portIndex); // Get the required data type for the port.
 
-        // Try to update existing data or create new data
-        bool success = false;
-        std::shared_ptr<CustomNodeData> customData = nullptr;
+        // 1. Attempt to create a new data instance of the target type.
+        std::shared_ptr<QtNodes::NodeData> newDataInstance = DataTypeRegistry::instance().createDataInstance(
+            dataType.id);
 
-        if (!dataPtr)
+        if (!newDataInstance)
         {
-            // Data doesn't exist, try to create it
-            qDebug() << "Input data for port" << portIndex << "is null. Creating new data of type" << dataType.id;
-            dataPtr = _feature->getRegistry()->createDataInstance(dataType.id); // Use registry to create
-            if (dataPtr)
-            {
-                customData = std::dynamic_pointer_cast<CustomNodeData>(dataPtr);
-            }
-            else
-            {
-                QMessageBox::critical(this, tr("Error"),
-                                      tr("Failed to create data instance for type '%1'.").arg(dataType.name));
-                // “未能为类型 '...' 创建数据实例。”
-            }
-        }
-        else
-        {
-            // Data exists, cast it
-            customData = std::dynamic_pointer_cast<CustomNodeData>(dataPtr);
-            if (!customData)
-            {
-                QMessageBox::warning(this, tr("Warning"),
-                                     tr(
-                                         "Cannot set value: Existing data is not of a supported type for string conversion."));
-                // “无法设置值：现有数据不是支持字符串转换的类型。”
-            }
+            // If instance creation fails, show an error and exit.
+            QMessageBox::critical(this, tr("Error"),
+                                  tr("Failed to create data instance for type '%1'.").arg(dataType.name));
+            return;
         }
 
-        // If we have valid CustomNodeData, try setting the value from string
-        if (customData)
+        // 2. Cast the new generic NodeData instance to CustomNodeData to use fromString().
+        std::shared_ptr<CustomNodeData> newCustomDataInstance = std::dynamic_pointer_cast<CustomNodeData>(
+            newDataInstance);
+
+        if (!newCustomDataInstance)
         {
-            success = customData->fromString(newValueStr);
-            if (!success)
-            {
-                QMessageBox::warning(this, tr("Parsing Error"),
-                                     tr("Could not parse the input string for type '%1'.").arg(dataType.name));
-                // “无法为类型 '...' 解析输入字符串。”
-                // If creation failed AND parsing failed, reset the pointer
-                if (!dataPtr)
-                {
-                    // Check if we just created it
-                    dataPtr.reset();
-                }
-            }
+            // If the created instance cannot be cast to CustomNodeData (i.e., it doesn't support string conversion),
+            // show an error and exit. This might indicate an issue with the type registration or definition.
+            QMessageBox::critical(this, tr("Error"),
+                                  tr(
+                                      "Created data instance for type '%1' does not support value input via string conversion.")
+                                  .arg(dataType.name));
+            return;
         }
 
-        if (success)
-        {
-            // --- IMPORTANT ---
-            // We successfully updated/created the data. Now we need to tell the model
-            // about it IF WE CREATED IT, or just trigger processing if we updated it.
-            // If we created the shared_ptr and put it in _inputData, setInData is not strictly
-            // needed, but calling processInputs IS. If we modified an existing shared_ptr,
-            // calling processInputs is also needed.
+        // 3. Try to parse the new string value into the newly created CustomNodeData instance.
+        bool parsingSuccess = newCustomDataInstance->fromString(newValueStr);
 
-            qDebug() << "Input value set successfully for port" << portIndex << ". Triggering processInputs.";
-            _feature->callProcessInputs(); // Trigger node re-computation
+        if (parsingSuccess)
+        {
+            // 4. If parsing was successful, call the model's setInData method
+            //    to update the actual input data for the specified port.
+            //    setInData will handle internal updates, signaling, undo/redo, etc.
+            model->setInData(newDataInstance, portIndex); // Pass the successfully populated new instance.
+
+            qDebug() << "Successfully set input data for port" << portIndex
+                << "of type" << dataType.name << "with value '" << newValueStr << "' using setInData.";
 
             // Refresh the display in this dialog
             displayValueInCell(_inputTable, portIndex, InputTableCols::Value, dataPtr);
@@ -360,6 +330,16 @@ void NodeInfoDialog::onSetInputValueClicked()
                 displayValueInCell(_outputTable, i, OutputTableCols::Value, outputData);
             }
             _outputTable->resizeRowsToContents(); // Adjust output row heights
+        }
+        else
+        {
+            // If parsing failed, show a warning to the user.
+            // The model's data remains unchanged as setInData was not called.
+            QMessageBox::warning(this, tr("Parsing Error"),
+                                 tr(
+                                     "Could not parse the input string '%1' for data type '%2'. Please ensure the format is correct.")
+                                 .arg(newValueStr)
+                                 .arg(dataType.name));
         }
     }
 }

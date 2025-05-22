@@ -29,21 +29,8 @@ public:
      * This is passed to the NodeStateAccessorFeature base.
      * @param registry A shared pointer to the DataTypeRegistry, needed for the editor dialog.
      */
-    EditableFeature(DynamicPortsNodeModel* model, std::shared_ptr<DataTypeRegistry> registry);
+    EditableFeature(DynamicPortsNodeModel* model);
     virtual ~EditableFeature() = default;
-
-    /**
-     * @brief Opens the NodePortEditorDialog to allow editing of the node's ports.
-     * @param parent Optional parent widget for the dialog.
-     */
-    void showPortEditorDialog(QWidget* parent = nullptr);
-
-    /**
-     * @brief Provides access to the DataTypeRegistry.
-     * The NodePortEditorDialog will use this to list available data types.
-     * @return Shared pointer to the DataTypeRegistry.
-     */
-    std::shared_ptr<DataTypeRegistry> getRegistry() const;
 
     /**
      * @brief Provides access to the underlying DynamicPortsNodeModel instance.
@@ -60,8 +47,11 @@ public:
      * @return A constant reference to the vector of PortInfo for the specified port type.
      */
     const std::vector<PortInfo>& getPorts(QtNodes::PortType portType) const;
-
-protected:
-    // Stores the data type registry for use by the editor dialog.
-    std::shared_ptr<DataTypeRegistry> _registry;
+    
+protected:    
+    /**
+     * @brief Opens the NodePortEditorDialog to allow editing of the node's ports.
+     * @param parent Optional parent widget for the dialog.
+     */
+    void showPortEditorDialog(QWidget* parent = nullptr);
 };

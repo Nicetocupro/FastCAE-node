@@ -1,8 +1,7 @@
 #include "NodePortEditorDialog.h"
 
 #include "EditableNodeModel.h"    // Access to the model
-#include "DataTypeRegistry.hpp"     // Access to the registry
-#include "CustomNodeData.hpp"       // For potential type info (though not used directly here)
+#include "CustomNodeData.h"       // For potential type info (though not used directly here)
 #include <QtNodes/Definitions> // For PortType
 
 #include <QtWidgets> // Includes all necessary widget headers
@@ -38,12 +37,6 @@ NodePortEditorDialog::NodePortEditorDialog(EditableFeature* feature,
     if (!_feature)
     {
         qCritical() << "NodePortEditorDialog: Model pointer is null!";
-        // Potentially throw an exception or disable the dialog
-        return;
-    }
-    if (!_feature->getRegistry())
-    {
-        qCritical() << "NodePortEditorDialog: DataTypeRegistry pointer is null!";
         // Potentially throw an exception or disable the dialog
         return;
     }
@@ -164,7 +157,7 @@ void NodePortEditorDialog::setupUI()
 void NodePortEditorDialog::populateDataTypeComboBox()
 {
     _portTypeComboBox->clear();
-    QList<NodeDataType> types = _feature->getRegistry()->getAvailableTypes();
+    QList<NodeDataType> types = DataTypeRegistry::instance().getAvailableTypes();
     for (const NodeDataType& type : types)
     {
         // Store the ID in the user data role for later retrieval
@@ -380,11 +373,11 @@ void NodePortEditorDialog::onAddInputClicked()
     if (typeComboIndex >= 0)
     {
         QString typeId = _portTypeComboBox->itemData(typeComboIndex).toString();
-        dataType = _feature->getRegistry()->getType(typeId); // Get the full data type
+        dataType = DataTypeRegistry::instance().getType(typeId); // Get the full data type
     }
     else
     {
-        dataType = _feature->getRegistry()->getAvailableTypes().first();
+        dataType = DataTypeRegistry::instance().getAvailableTypes().first();
     }
 
     // Convert default value string to QVariant
@@ -413,11 +406,11 @@ void NodePortEditorDialog::onAddOutputClicked()
     if (typeComboIndex >= 0)
     {
         QString typeId = _portTypeComboBox->itemData(typeComboIndex).toString();
-        dataType = _feature->getRegistry()->getType(typeId);
+        dataType = DataTypeRegistry::instance().getType(typeId);
     }
     else
     {
-        dataType = _feature->getRegistry()->getAvailableTypes().first();
+        dataType = DataTypeRegistry::instance().getAvailableTypes().first();
     }
 
     // Outputs don't typically have default values set this way
@@ -548,7 +541,7 @@ void NodePortEditorDialog::onEditFieldsChanged()
         if (comboIndex >= 0)
         {
             QString typeId = _portTypeComboBox->itemData(comboIndex).toString();
-            newDataType = _feature->getRegistry()->getType(typeId);
+            newDataType = DataTypeRegistry::instance().getType(typeId);
         }
         else
         {

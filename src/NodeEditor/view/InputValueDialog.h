@@ -10,7 +10,6 @@ QT_END_NAMESPACE
 
 /**
  * @brief A simple dialog for entering multiline text or loading text from a file.
- * @brief 一个用于输入多行文本或从文件加载文本的简单对话框。
  */
 class InputValueDialog : public QDialog
 {

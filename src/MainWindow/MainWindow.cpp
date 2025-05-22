@@ -1359,21 +1359,15 @@ namespace GUI {
 
 	void MainWindow::replaceWithMyCanvas()
 	{
-		// 获取当前画布区域（FastCAE 原有的 QMdiArea）
-		QMdiArea*	 oldCanvas	   = _ui->mdiArea;
+		// Step 1: 获取 FastCAE 原来的中央部件和画布
+		QMdiArea*	 oldCanvas	= _ui->mdiArea;
 
-		// 创建你的模型和画布
-		CanvasModel* model		   = new CanvasModel(this);
-		NodeCanvas*	 myCanvas	   = new NodeCanvas(model, this);
+		// Step 2: 创建你的模型和画布
+		CanvasModel* model		= new CanvasModel(this);
+		NodeCanvas*	 myCanvas	= new NodeCanvas(model, this);
 
-		// 创建新的中央部件
-		QWidget*	 centralWidget = new QWidget(this);
-
-		// 创建 QSplitter，用于组织左侧模板、中间画布和右侧属性面板
-		QSplitter*	 splitter	   = new QSplitter(Qt::Horizontal);
-
-		// 左侧模板列表
-		auto		 tab_widget	   = new QTabWidget;
+		// Step 3: 创建左侧模板列表
+		auto		 tab_widget = new QTabWidget;
 		tab_widget->setTabPosition(QTabWidget::North);
 		AllNodeList* all_node = new AllNodeList();
 		QString		 s1		  = QStringLiteral("输入节点");
@@ -1391,23 +1385,38 @@ namespace GUI {
 		tab_widget->addTab(all_node, QStringLiteral("模板"));
 		tab_widget->addTab(new QWidget, QStringLiteral("使用"));
 
-		// 右侧属性面板
-		NodeInfo* current_node = new NodeInfo();
-
-		// 将组件添加到 QSplitter 中
+		// Step 5: 使用 QSplitter 组合布局
+		QSplitter* splitter		= new QSplitter(Qt::Horizontal);
 		splitter->addWidget(tab_widget);   // 左侧模板
 		splitter->addWidget(myCanvas);	   // 中间画布
-		splitter->addWidget(current_node); // 右侧属性面板
 
-		// 设置布局
-		QVBoxLayout* layout = new QVBoxLayout(centralWidget);
+		// Step 6: 设置中央部件
+		QWidget*	 centralWidget = new QWidget(this);
+		QVBoxLayout* layout		   = new QVBoxLayout(centralWidget);
 		layout->setContentsMargins(0, 0, 0, 0);
 		layout->addWidget(splitter);
-
 		centralWidget->setLayout(layout);
 		this->setCentralWidget(centralWidget);
 
-		// 如果需要保留原来的 mdiArea，可以使用 QSplitter 或 QDockWidget 嵌套
-	}
+		// Step 7: 移除旧的 ControlPanel（如果存在）
+		if(_controlPanel) {
+			removeDockWidget(_controlPanel);
+			delete _controlPanel;
+			_controlPanel = nullptr;
+		}
 
+		if (_messageWindow)
+		{
+			removeDockWidget(_messageWindow);
+			delete _messageWindow;
+			_messageWindow = nullptr;
+		}
+
+		if (_processWindow)
+		{
+			removeDockWidget(_processWindow);
+			delete _processWindow;
+			_processWindow = nullptr;
+		}
+	}
 } // namespace GUI

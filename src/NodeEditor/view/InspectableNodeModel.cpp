@@ -3,8 +3,8 @@
 
 #include "InspectableFeature.h"
 
-InspectableNodeModel::InspectableNodeModel(std::shared_ptr<DataTypeRegistry> registry)
-    : BaseNodeDelegateModel(), InspectableFeature(this, registry)
+InspectableNodeModel::InspectableNodeModel()
+    : BaseNodeDelegateModel(), InspectableFeature(this)
 {
 }
 

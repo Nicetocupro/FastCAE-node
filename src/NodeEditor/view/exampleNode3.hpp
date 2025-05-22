@@ -8,13 +8,10 @@
 
 class exampleNode3 : public BaseNodeDelegateModel, ImageDisplayFeature
 {
+    NODE_MODEL_NAME("3i3o-image")
 public:
-    QString caption() const override { return QStringLiteral("exampleNode3"); }
-
     bool captionVisible() const override { return false; }
-
-    QString name() const override { return QStringLiteral("3i3o-image"); }
-
+    
     virtual bool resizable() const override
     {
         return true;
@@ -77,3 +74,4 @@ public:
         return BaseNodeDelegateModel::eventFilter(object, event);
     }
 };
+REGISTER_NODE_MODEL(exampleNode3, "example");

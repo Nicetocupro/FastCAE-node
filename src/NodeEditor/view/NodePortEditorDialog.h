@@ -1,11 +1,9 @@
 #pragma once
 
-#include "DataTypeRegistry.hpp"
-#include <QtNodes/Definitions>
-#include <QDialog>
-#include <memory> // For std::shared_ptr
-
 #include "EditableFeature.h"
+#include "DataTypeRegistry.h"
+#include <QDialog>
+
 
 // Forward declarations
 class QListWidget;
@@ -22,13 +20,12 @@ class EditableNodeModel; // The specific model class we are editing
  */
 class NodePortEditorDialog : public QDialog
 {
-    Q_OBJECT // Required for slots
+    Q_OBJECT
 
 public:
     /**
      * @brief Constructor.
      * @param model The node model to be edited.
-     * @param registry The data type registry for retrieving available types.
      * @param parent Optional parent widget.
      */
     NodePortEditorDialog(EditableFeature* feature,

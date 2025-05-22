@@ -9,11 +9,7 @@ class InspectableNodeModel : public BaseNodeDelegateModel, InspectableFeature
     Q_OBJECT
 
 public:
-    /**
-     * @brief Constructor.
-     * @param registry Pointer to the data type registry.
-     */
-    explicit InspectableNodeModel(std::shared_ptr<DataTypeRegistry> registry);
+    explicit InspectableNodeModel();
     ~InspectableNodeModel() override = default;
 
 public Q_SLOTS:

@@ -1,73 +1,49 @@
 #include "canvasmodel.h"
 
+#include "DataTypeRegistry.h"
+#include "BaseNodeDelegateModel.h"
 #include <QtNodes/DataFlowGraphModel>
-
-#include "inputnode.h"
-#include "outputnode.h"
-#include "operationnode.h"
-#include "textinputnode.h"
-
 #include <qevent.h>
 #include <qmimedata.h>
-#include <qlistwidget.h>
 
-#include "DataTypeRegistry.hpp"
-#include "BaseNodeDelegateModel.h"
-#include "EditableNodeModel.h"
 #include "exampleNode1.hpp"
 #include "exampleNode2.hpp"
 #include "exampleNode3.hpp"
 #include "exampleNode4.hpp"
-#include "StaticImageDisplayModel.hpp"
-#include "FloatData.hpp"
-#include "IntData.hpp"
-#include "StringData.hpp"
-#include "inputnode.h"
-#include "outputnode.h"
-#include "operationnode.h"
+#include "exampleNode5.hpp"
+#include "exampleNode6.hpp"
+#include "DraggableDataNodeModel.hpp"
+#include "DroppableDataNodeModel.hpp"
+#include "FileDroppableNodeModel.hpp"
 
-static std::shared_ptr<NodeDelegateModelRegistry> registerDataModels()
-{
-    auto ret = std::make_shared<NodeDelegateModelRegistry>();
-    ret->registerModel<InputNode>("Sources");
-    ret->registerModel<TextInputNode>("Sources");
-    ret->registerModel<OutputNode>("Displays");
-    ret->registerModel<OperationNode>("Operators");
-    
-    ret->registerModel<StaticImageDisplayModel>([]()
-    {
-        return std::make_unique<StaticImageDisplayModel>(":/MyNode/terminal.png");
-    }, "ImageNode");
-    
-    auto dataTypeRegistry = std::make_shared<DataTypeRegistry>();
-
-    // Register your data types here
-    dataTypeRegistry->registerType(IntData::Type, []() { return std::make_shared<IntData>(); });
-    dataTypeRegistry->registerType(FloatData::Type, []() { return std::make_shared<FloatData>(); });
-    dataTypeRegistry->registerType(StringData::Type, []() { return std::make_shared<StringData>(); });
-
-    ret->registerModel<exampleNode1>("example");
-    ret->registerModel<exampleNode2>("example");
-    ret->registerModel<exampleNode3>("example");
-
-    ret->registerModel<exampleNode4>([dataTypeRegistry]()
-    {
-        return std::make_unique<exampleNode4>(dataTypeRegistry);
-    }, "example");
-
-    ret->registerModel<EditableNodeModel>([dataTypeRegistry]()
-    {
-        return std::make_unique<EditableNodeModel>(dataTypeRegistry);
-    }, "example");
-    
-    return ret;
-}
+// static std::shared_ptr<NodeDelegateModelRegistry> registerDataModels()
+// {
+//     auto ret = std::make_shared<NodeDelegateModelRegistry>();
+//     ret->registerModel<InputNode>("Sources");
+//     ret->registerModel<TextInputNode>("Sources");
+//     ret->registerModel<OutputNode>("Displays");
+//     ret->registerModel<OperationNode>("Operators");
+//     
+//     ret->registerModel<StaticImageDisplayModel>([]()
+//     {
+//         return std::make_unique<StaticImageDisplayModel>(":/MyNode/terminal.png");
+//     }, "ImageNode");
+//     
+//     ret->registerModel<exampleNode1>("example");
+//     ret->registerModel<exampleNode2>("example");
+//     ret->registerModel<exampleNode3>("example");
+//     ret->registerModel<exampleNode4>("example");
+//     ret->registerModel<EditableNodeModel>("example");
+//     ret->registerModel<exampleNode5>("example");
+//     ret->registerModel<exampleNode6>("example");
+//     
+//     return ret;
+// }
 
 CanvasModel::CanvasModel(QObject *parent)
 	: QObject(parent)
 {
-    std::shared_ptr<NodeDelegateModelRegistry> registry = registerDataModels();
-    dataFlowGraphModel = new DataFlowGraphModel(registry);
+    dataFlowGraphModel = new DataFlowGraphModel(GlobalNodeModelRegistry::instance());
     scene = new DataFlowGraphicsScene(*dataFlowGraphModel, this);
 
     setupSignalConnections();

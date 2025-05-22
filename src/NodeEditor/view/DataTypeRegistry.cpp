@@ -1,15 +1,22 @@
-#include "DataTypeRegistry.hpp"
+#include "DataTypeRegistry.h"
 #include <QDebug>
 #include <algorithm>
 
 // Definition of the static invalid type
 const NodeDataType DataTypeRegistry::_invalidType = {"invalid", "Invalid/Unknown"};
 
+// Singleton Implementation (Magic Statics)
+DataTypeRegistry& DataTypeRegistry::instance()
+{
+    static DataTypeRegistry s_instance;
+    return s_instance;
+}
+
 bool DataTypeRegistry::registerType(const NodeDataType& type,
                                     std::function<std::shared_ptr<NodeData>()> factory)
 {
-    if (type.id.isEmpty() || type.id == _invalidType.id) {
-        qWarning() << "DataTypeRegistry::registerType - Attempted to register an empty or invalid type ID.";
+    if (type.id.isEmpty()) {
+        qWarning() << "DataTypeRegistry::registerType - Attempted to register an empty type ID.";
         return false;
     }
 

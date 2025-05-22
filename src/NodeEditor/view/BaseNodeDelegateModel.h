@@ -1,12 +1,12 @@
 #pragma once
 
 #include <QtCore/QObject>
+#include <QUndoStack>
 #include <vector>
-#include <memory> // For std::shared_ptr
+#include <memory>
 
-#include <QtNodes/NodeDelegateModel>
-#include <QtNodes/NodeData>          // For std::shared_ptr<NodeData>
-#include <QtNodes/Definitions>       // For PortType, PortIndex etc.
+#include "DataTypeRegistry.h"
+#include "NodeModelRegistration.h"
 
 using QtNodes::ConnectionId;
 using QtNodes::ConnectionPolicy;
@@ -21,7 +21,8 @@ using QtNodes::InvalidPortIndex;
 /**
  * @brief 用于存储每个静态定义端口的信息。
  */
-struct PortInfo {
+struct PortInfo
+{
     QString name;
     NodeDataType dataType;
     QVariant defaultValue; // 输入端口的默认值
@@ -30,10 +31,14 @@ struct PortInfo {
 
     // 构造函数
     PortInfo(QString n, NodeDataType dt, QVariant dv = QVariant())
-        :name(std::move(n)), dataType(std::move(dt)), defaultValue(std::move(dv)) {}
+        : name(std::move(n)), dataType(std::move(dt)), defaultValue(std::move(dv))
+    {
+    }
 
     // 默认构造（可能需要，例如用于 vector resize，但最好避免）
-    PortInfo() : dataType({"invalid", ""}) {}
+    PortInfo() : dataType({"invalid", ""})
+    {
+    }
 };
 
 /**
@@ -54,8 +59,10 @@ public:
     BaseNodeDelegateModel();
     ~BaseNodeDelegateModel() override = default;
 
+    QString caption() const override { return _nodeCaption; }
+    void setNodeCaption(const QString& caption);
+    
     // --- 节点元数据 (实现必须重写) ---
-    QString caption() const override = 0;
     QString name() const override = 0;
     // captionVisible() 在基类中已经是 virtual
 
@@ -82,59 +89,78 @@ public:
      */
     std::shared_ptr<NodeData> outData(PortIndex portIndex) override;
 
-    // --- 持久化 (只处理基类和可能的派生类特定状态，不处理端口结构) ---
-    QJsonObject save() const override;
-    void load(QJsonObject const &p) override;
+    // --- 持久化 ---
+    virtual QJsonObject save() const override;
+    virtual void load(QJsonObject const& p) override;
 
-    
 public Q_SLOTS:
     /**
      * @brief 当节点的图形对象被点击时调用。
      * @note 这不是由 QtNodes 自动调用的。需要外部连接 BasicGraphicsScene::nodeClicked 信号。
      */
-    virtual void onNodeClicked() {}
+    virtual void onNodeClicked()
+    {
+    }
+
     /**
      * @brief 当节点的图形对象被双击时调用。
      * @note 这不是由 QtNodes 自动调用的。需要外部连接 BasicGraphicsScene::nodeDoubleClicked 信号。
      */
-    virtual void onNodeDoubleClicked() {}
+    virtual void onNodeDoubleClicked()
+    {
+    }
+
     /**
      * @brief 当鼠标悬停在节点的图形对象上时调用。
      * @param screenPos 悬停发生的屏幕位置。
      * @note 这不是由 QtNodes 自动调用的。需要外部连接 BasicGraphicsScene::nodeHovered 信号。
      */
-    virtual void onNodeHovered(QPoint const screenPos) {}
+    virtual void onNodeHovered(QPoint const screenPos)
+    {
+    }
+
     /**
      * @brief 当鼠标离开节点的图形对象时调用。
      * @note 这不是由 QtNodes 自动调用的。需要外部连接 BasicGraphicsScene::nodeHoverLeft 信号。
      */
-    virtual void onNodeHoverLeft() {}
+    virtual void onNodeHoverLeft()
+    {
+    }
+
     /**
      * @brief 当在节点的图形对象上触发上下文菜单时调用。
      * @param pos 上下文菜单触发时的屏幕位置。
      * @note 这不是由 QtNodes 自动调用的。需要外部连接 BasicGraphicsScene::nodeContextMenu 信号。
      */
-    virtual void onNodeContextMenu(QPointF const pos) {}
-
+    virtual void onNodeContextMenu(QPointF const pos)
+    {
+    }
 
 public Q_SLOTS:
-    
     /**
      * @brief 当创建到此节点输入端口的连接时调用的槽。
      */
-    void inputConnectionCreated(ConnectionId const &connectionId) override;
+    void inputConnectionCreated(ConnectionId const& connectionId) override;
     /**
      * @brief 当删除到此节点输入端口的连接时调用的槽。
      */
-    void inputConnectionDeleted(ConnectionId const &connectionId) override;
+    void inputConnectionDeleted(ConnectionId const& connectionId) override;
     /**
      * @brief 当从此节点输出端口创建连接时调用的槽。
      */
-    void outputConnectionCreated(ConnectionId const &connectionId) override;
+    void outputConnectionCreated(ConnectionId const& connectionId) override;
     /**
      * @brief 当删除从此节点输出端口的连接时调用的槽。
      */
-    void outputConnectionDeleted(ConnectionId const &connectionId) override;
+    void outputConnectionDeleted(ConnectionId const& connectionId) override;
+
+public Q_SLOTS:
+    virtual bool undo();
+    virtual bool redo();
+    void clearUndoStack();
+
+Q_SIGNALS:
+    void undoRedoAvailabilityChanged(bool canUndo, bool canRedo);
 
 protected:
     // --- 计算钩子 ---
@@ -153,9 +179,30 @@ protected:
      */
     void initializeDataVectors();
 
-    // --- 内部数据存储 (现在是 protected，供派生类构造函数填充) ---
+    /**
+     * @brief Determines if the node's output data should be saved and loaded.
+     * Override this in derived classes if you want to persist the output state
+     * instead of always recalculating it upon loading.
+     * @return true if output data should be saved/loaded, false otherwise.
+     * Default implementation returns false.
+     */
+    virtual bool shouldSaveOutputData() const { return false; }
+
+    // To be called by derived classes or internal methods when a state change is about to occur
+    // that should be part of a single undo/redo command.
+    // The function passed should make the actual state changes.
+    void createUndoableStateChange(std::function<void()> stateChangeFunction,
+                                   const QString& commandText = QObject::tr("Node Change"));
+
+    void createUndoableStateChange(const QJsonObject& oldState, const QJsonObject& newState,
+                                   const QString& commandText = QObject::tr("Node Change"));
+
+    // --- 内部数据存储 ---
+    QString _nodeCaption;
     std::vector<PortInfo> _inputPorts;
     std::vector<PortInfo> _outputPorts;
-    std::vector<std::shared_ptr<NodeData>> _inputData;  // 输入数据的缓存
+    std::vector<std::shared_ptr<NodeData>> _inputData; // 输入数据的缓存
     std::vector<std::shared_ptr<NodeData>> _outputData; // 输出数据的缓存
+
+    QUndoStack _undoStack; // Each node has its own undo stack
 };
