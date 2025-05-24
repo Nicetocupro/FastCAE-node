@@ -87,10 +87,10 @@
 #include <qlayout.h>
 #include <qinputdialog.h>
 #include <qtabwidget.h>
-#include "NodeEditor/view/canvasmodel.h"
-#include "NodeEditor/view/allnodelist.h"
-#include "NodeEditor/view/nodeinfo.h"
-#include "NodeEditor/view/nodecanvas.h"
+#include "view/widget/canvasmodel.h"
+#include "view/widget/allnodelist.h"
+#include "view/widget/nodeinfo.h"
+#include "view/widget/nodecanvas.h"
 
 namespace GUI {
 	MainWindow::MainWindow(bool useRibbon)

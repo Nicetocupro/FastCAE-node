@@ -1,14 +1,7 @@
 #-----------------------------------------------------------------------------
 # 头文件搜索路径
 #-----------------------------------------------------------------------------
-get_filename_component(NODE_EDITOR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../NodeEditor" ABSOLUTE)
-include_directories(
-    ${CMAKE_CURRENT_SOURCE_DIR}/..
-    ${NODE_EDITOR_ROOT}/view
-    ${NODE_EDITOR_ROOT}/node
-    ${NODE_EDITOR_ROOT}/node/QtNodes
-    ${NODE_EDITOR_ROOT}/node/QtNodes/internal
-)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
 
 #-----------------------------------------------------------------------------
 # 自动添加 include 目录
@@ -41,28 +34,10 @@ add_library(MainWindow SHARED
 )
 
 #-----------------------------------------------------------------------------
-# 定义导出宏（关键修复）
+# 定义导出宏
 #-----------------------------------------------------------------------------
 target_compile_definitions(MainWindow PRIVATE
     "MAINWINDOW_EXPORTS"
-    QTNODES_SHARED
-    NODE_EDITOR_SHARED
-)
-
-#-----------------------------------------------------------------------------
-# 强制链接器包含所有符号（仅 MSVC）
-#-----------------------------------------------------------------------------
-if(MSVC)
-    target_link_options(MainWindow PRIVATE
-        "/WHOLEARCHIVE:C:/Users/MK/source/repos/FastCAE/build/Debug/NodeEditor.lib"
-    )
-endif()
-
-# 关键修复：直接链接 NodeEditor.lib（完整路径）
-target_link_libraries(MainWindow PRIVATE
-    ${_runtimes_libraries}
-    ${_depend_library}
-    "${NODE_EDITOR_ROOT}/../NodeEditor/node/lib-debug/QtNodes.lib"  # 移除此行
 )
 
 #-----------------------------------------------------------------------------
@@ -162,9 +137,9 @@ target_link_libraries(MainWindow PRIVATE
 )
 
 #-----------------------------------------------------------------------------
-# 关键修复：强制 MainWindow 在 NodeEditor 之后构建
+# 添加依赖关系
 #-----------------------------------------------------------------------------
-add_dependencies(MainWindow NodeEditor)
+add_dependencies(MainWindow ${_depend_library})
 
 #-----------------------------------------------------------------------------
 # 添加运行时依赖关系

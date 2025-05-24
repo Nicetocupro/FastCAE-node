@@ -49,9 +49,9 @@ message(STATUS "${PROJECT_NAME} will be installed to ${CMAKE_INSTALL_PREFIX}")
 
 if (NOT DEFINED Qt5_DIR)
 	if(FASTCAE_LINUX)
-	set(Qt5_DIR "/opt/Qt5.14.2/5.14.2/gcc_64/lib/cmake/Qt5" CACHE PATH "Qt5Config.cmake所在目录" FORCE)
+	set(Qt5_DIR "/opt/Qt5.15.2/5.15.2/gcc_64/lib/cmake/Qt5" CACHE PATH "Qt5Config.cmake所在目录" FORCE)
 	elseif(FASTCAE_WIN)
-	set(Qt5_DIR "D:/Qt/Qt5.14.2/5.14.2/msvc2017_64/lib/cmake/Qt5" CACHE PATH "Qt5Config.cmake所在目录" FORCE)
+	set(Qt5_DIR "D:/Qt-library/5.15.2/5.15.2/msvc2019_64/lib/cmake/Qt5" CACHE PATH "Qt5Config.cmake所在目录" FORCE)
 	endif()
 endif()
 
@@ -267,6 +267,11 @@ endif()
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # 定义源码路径
+
+# 先添加 node-editor 模块
+add_subdirectory(node-editor)
+
+# 再添加 src 模块
 add_subdirectory(src)
 
 #-----------------------------------------------------------------------------
