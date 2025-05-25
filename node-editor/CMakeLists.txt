@@ -35,10 +35,6 @@ message("NODEEDITOR_DLLS: ${NODEEDITOR_DLLS}")
 add_library(NodeEditor SHARED
         ${NODEEDITOR_SOURCES}
         ${NODEEDITOR_RESOURCES}
-        view/feature/NodeDropTargetFeature.cpp
-        view/feature/NodeDropTargetFeature.h
-        view/utils/FileSystemUtils.h
-        view/utils/FileSystemUtils.cpp
 )
 
 # 定义 QtNodes 和本项目的导出宏

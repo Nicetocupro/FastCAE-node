@@ -1,73 +1,43 @@
 #include "NodeDropTargetFeature.h"
 #include <QDebug>
 
-NodeDropTargetFeature::NodeDropTargetFeature():
-      _dropWidget(new QLabel()) // Use QLabel for text display during drag
+// --- _DropLabel Implementation ---
+NodeDropTargetFeature::_DropLabel::_DropLabel(NodeDropTargetFeature* feature, QWidget* parent)
+    : QLabel(parent), _feature(feature)
 {
-    // Initial setup for the drop widget
-    _dropWidget->setAcceptDrops(true);
-    _dropWidget->setAlignment(Qt::AlignCenter);
-    _dropWidget->setMinimumSize(100, 50); // Give it a reasonable default size
-    _dropWidget->setText(""); // Start with no text
-    _dropWidget->setStyleSheet("background-color: transparent; border: none;"); // Initially transparent and no border
-    _originalStyleSheet = _dropWidget->styleSheet(); // Save original style
-
-    // Install event filter to capture drag and drop events on _dropWidget
-    _dropWidget->installEventFilter(this);
+    setAcceptDrops(true);
+    setAlignment(Qt::AlignCenter);
+    setMinimumSize(100, 50);
+    setText("");
+    setStyleSheet("background-color: transparent; border: none;");
+    _originalStyleSheet = styleSheet(); // Save original style
 }
 
-QWidget* NodeDropTargetFeature::getDropWidget() const
+void NodeDropTargetFeature::_DropLabel::dragEnterEvent(QDragEnterEvent* event)
 {
-    return _dropWidget;
-}
-
-bool NodeDropTargetFeature::eventFilter(QObject* watched, QEvent* event)
-{
-    if (watched == _dropWidget)
-    {
-        if (event->type() == QEvent::DragEnter) {
-            dragEnterEvent(static_cast<QDragEnterEvent*>(event));
-            return true; // Event handled
-        } else if (event->type() == QEvent::DragMove) {
-            dragMoveEvent(static_cast<QDragMoveEvent*>(event));
-            return true; // Event handled
-        } else if (event->type() == QEvent::DragLeave) {
-            dragLeaveEvent(static_cast<QDragLeaveEvent*>(event));
-            return true; // Event handled
-        } else if (event->type() == QEvent::Drop) {
-            dropEvent(static_cast<QDropEvent*>(event));
-            return true; // Event handled
-        }
-    }
-    return QObject::eventFilter(watched, event); // Pass on other events
-}
-
-void NodeDropTargetFeature::dragEnterEvent(QDragEnterEvent* event)
-{
-    qDebug() << "NodeDropTargetFeature: DragEnter event";
-    if (canAcceptDrag(event->mimeData()))
+    qDebug() << "NodeDropTargetFeature::_DropLabel: DragEnter event";
+    if (_feature && _feature->canAcceptDrag(event->mimeData()))
     {
         event->acceptProposedAction();
-        _dropWidget->setStyleSheet("background-color: #888; font-weight: bold; color: #ccc;");
-        _dropWidget->setText("Drop Here");
+        setStyleSheet("background-color: #888; font-weight: bold; color: #ccc;");
+        setText("Drop Here");
         qDebug() << "  Drag Accepted by Feature.";
     }
     else
     {
-    	event->acceptProposedAction();
-        _dropWidget->setStyleSheet("background-color: #ffe0e0; font-weight: bold; color: red;");
-        _dropWidget->setText("Cannot Drop");
+        event->ignore();
+        setStyleSheet("background-color: #ffe0e0; font-weight: bold; color: red;");
+        setText("Cannot Drop");
         qDebug() << "  Drag Rejected by Feature.";
     }
 }
 
-void NodeDropTargetFeature::dragMoveEvent(QDragMoveEvent* event)
+void NodeDropTargetFeature::_DropLabel::dragMoveEvent(QDragMoveEvent* event)
 {
-    qDebug() << "NodeDropTargetFeature: DragMove event";
-    if (canAcceptDrag(event->mimeData()))
+    qDebug() << "NodeDropTargetFeature::_DropLabel: DragMove event";
+    if (_feature && _feature->canAcceptDrag(event->mimeData()))
     {
         event->acceptProposedAction();
-        // Style already set by dragEnterEvent
     }
     else
     {
@@ -75,40 +45,68 @@ void NodeDropTargetFeature::dragMoveEvent(QDragMoveEvent* event)
     }
 }
 
-void NodeDropTargetFeature::dragLeaveEvent(QDragLeaveEvent* event)
+void NodeDropTargetFeature::_DropLabel::dragLeaveEvent(QDragLeaveEvent* event)
 {
-    qDebug() << "NodeDropTargetFeature: DragLeave event";
-    _dropWidget->setStyleSheet(_originalStyleSheet); // Restore original style
-    _dropWidget->setText(""); // Clear text
+    qDebug() << "NodeDropTargetFeature::_DropLabel: DragLeave event";
+    setStyleSheet(_originalStyleSheet); // Restore original style
+    setText(""); // Clear text
     event->accept();
 }
 
-void NodeDropTargetFeature::dropEvent(QDropEvent* event)
+void NodeDropTargetFeature::_DropLabel::dropEvent(QDropEvent* event)
 {
-    qDebug() << "NodeDropTargetFeature: Drop event";
+    qDebug() << "NodeDropTargetFeature::_DropLabel: Drop event";
 
-	if (canAcceptDrag(event->mimeData())) {
-		_dropWidget->setStyleSheet("background-color: darkseagreen; border: 2px solid green; color: green; font-weight: bold;"); // Green for success
-		_dropWidget->setText("Accepted!");
-		event->acceptProposedAction();
+    if (_feature && _feature->canAcceptDrag(event->mimeData())) {
+        event->acceptProposedAction();
+        setStyleSheet("background-color: darkseagreen; border: 2px solid green; color: green; font-weight: bold;");
+        setText("Processing...");
 
-		// handle process may cost some time ...
-		if (!handleDrop(event->mimeData()))
-		{
-			_dropWidget->setStyleSheet("background-color: salmon; border: 2px solid darkred; color: red; font-weight: bold;"); // Red for failure
-			_dropWidget->setText("Fail to Handle!");
-		}
-	}
+        if (_feature->handleDrop(event->mimeData())) // Call the feature's handleDrop
+        {
+            setStyleSheet("background-color: darkseagreen; border: 2px solid green; color: green; font-weight: bold;");
+            setText("Accepted!");
+        }
+        else
+        {
+            setStyleSheet("background-color: salmon; border: 2px solid darkred; color: red; font-weight: bold;");
+            setText("Failed!");
+        }
+    }
     else
     {
-        _dropWidget->setStyleSheet("background-color: salmon; border: 2px solid darkred; color: red; font-weight: bold;"); // Red for failure
-        _dropWidget->setText("Drop Failed!");
+        setStyleSheet("background-color: salmon; border: 2px solid darkred; color: red; font-weight: bold;");
+        setText("Drop Failed!");
         event->ignore();
     }
 
     // Restore original style after a short delay
     QTimer::singleShot(1000, this, [this](){
-        _dropWidget->setStyleSheet(_originalStyleSheet);
-        _dropWidget->setText(""); // Clear text after feedback
+        setStyleSheet(_originalStyleSheet);
+        setText("");
     });
+}
+
+
+// --- NodeDropTargetFeature Implementation ---
+
+NodeDropTargetFeature::NodeDropTargetFeature()
+    : _dropWidget(new _DropLabel(this)) // Pass 'this' (NodeDropTargetFeature*) to the custom QLabel's constructor
+{
+    // All _dropWidget setup is now handled within _DropLabel's constructor
+}
+
+NodeDropTargetFeature::~NodeDropTargetFeature()
+{
+    // The _dropWidget is created with 'new _DropLabel(this)', so it must be deleted.
+    // Ensure that it's safe to delete here. If _dropWidget is parented to another QWidget
+    // in the GUI (e.g., in a NodeDelegateModel's embeddedWidget), Qt's parent-child
+    // ownership model will typically handle its deletion. However, explicitly
+    // deleting it here adds robustness if ownership is not strictly guaranteed by a parent.
+    delete _dropWidget;
+}
+
+QWidget* NodeDropTargetFeature::getDropWidget() const
+{
+    return _dropWidget;
 }

@@ -1,29 +1,32 @@
 #pragma once
 
-#include <QWidget>
+#include <QtWidgets/QLabel>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDragLeaveEvent>
 #include <QDropEvent>
 #include <QMimeData>
-#include <QTimer> // For temporary style feedback
-#include <QLabel> // To use QLabel for the internal widget for display purposes
+#include <QEvent>
+#include <QTimer> // For singleShot
+
+// Forward declaration of NodeDropTargetFeature for _DropLabel
+class NodeDropTargetFeature;
 
 /**
  * @brief A feature class that provides a droppable QWidget for node models.
  *
- * Inheriting classes can embed the provided widget and override virtual
- * methods to define custom drag acceptance and drop handling logic.
+ * This class manages a QLabel to act as a drop target. Inheriting classes
+ * implement virtual methods to define custom drag acceptance and drop handling logic.
  * This feature handles visual feedback for drag operations.
+ *
+ * NOTE: This class does NOT inherit QObject to avoid the diamond problem
+ * when used with NodeDelegateModel which already inherits QObject.
  */
-class NodeDropTargetFeature : public QObject
+class NodeDropTargetFeature
 {
-    Q_OBJECT
-
 public:
     NodeDropTargetFeature();
-    virtual ~NodeDropTargetFeature() override = default;
-	// delete _dropWidget;
+    virtual ~NodeDropTargetFeature();
 
     /**
      * @brief Get the QWidget that acts as the drop target.
@@ -33,8 +36,6 @@ public:
     QWidget* getDropWidget() const;
 
 protected:
-    // --- Virtual functions for subclasses to override ---
-
     /**
      * @brief Pure virtual function to be implemented by subclasses.
      * Determines if the drag data can be accepted by this drop target.
@@ -53,17 +54,29 @@ protected:
      */
     virtual bool handleDrop(const QMimeData* mimeData) = 0;
 
-    // --- Event Filter for Drop Widget ---
-    // This method intercepts events for _dropWidget
-    bool eventFilter(QObject* watched, QEvent* event) override;
-
 private:
-    QLabel* _dropWidget; // The QWidget acting as the drop target. Using QLabel for text display.
-    QString _originalStyleSheet;
+    // Nested QLabel subclass for drag and drop handling
+    class _DropLabel : public QLabel
+    {
+    public:
+        // Constructor takes a pointer to the owning NodeDropTargetFeature instance
+        explicit _DropLabel(NodeDropTargetFeature* feature, QWidget* parent = nullptr);
 
-    // Internal handlers for drag and drop events
-    void dragEnterEvent(QDragEnterEvent* event);
-    void dragMoveEvent(QDragMoveEvent* event);
-    void dragLeaveEvent(QDragLeaveEvent* event);
-    void dropEvent(QDropEvent* event);
+    protected:
+        // Override QWidget's drag and drop event handlers
+        void dragEnterEvent(QDragEnterEvent* event) override;
+        void dragMoveEvent(QDragMoveEvent* event) override;
+        void dragLeaveEvent(QDragLeaveEvent* event) override;
+        void dropEvent(QDropEvent* event) override;
+
+    private:
+        // Pointer to the NodeDropTargetFeature instance that owns this widget
+        // and provides the canAcceptDrag/handleDrop logic.
+        NodeDropTargetFeature* _feature;
+
+        // Save original style for visual feedback
+        QString _originalStyleSheet;
+    };
+
+    _DropLabel* _dropWidget; // An instance of our custom QLabel
 };

@@ -13,11 +13,11 @@
 
 class StressInputNodeModel : public BaseNodeDelegateModel, public NodeDropTargetFeature
 {
-	NODE_MODEL_NAME("Stress Data Input")
+	NODE_MODEL_NAME("Stress Data Manager")
 public:
     StressInputNodeModel():  BaseNodeDelegateModel(), NodeDropTargetFeature()
     {
-        _nodeCaption = QStringLiteral("Stress Data Input");
+        _nodeCaption = QStringLiteral("Stress Data Manager");
 
 	    _inputPorts = {
 		    {"1", VectorStringData::Type},
@@ -31,8 +31,6 @@ public:
 
     	getDropWidget()->setToolTip("Drop .lis files or a folder containing them, or VectorStringData.");
     }
-
-
 
 	void processInputs() override {
     	// Get the input data for port 0 directly from _inputData
@@ -213,11 +211,9 @@ public:
         return false;
     }
 
-
     // Override the embeddedWidget function to return the drop widget
     // This allows the node's UI to display the droppable area.
     QWidget* embeddedWidget() override { return getDropWidget(); }
-
 
 // private:
 // 	IStressDataManager* manager = nullptr;

@@ -10,9 +10,9 @@
 
 BaseNodeDelegateModel::BaseNodeDelegateModel()
 {
-    // 构造函数现在不做端口相关的初始化
-    // _inputPorts, _outputPorts 由派生类填充
-    // _inputData, _outputData 由 initializeDataVectors 初始化
+    // Constructor now does not do port-related initialization
+    // _inputPorts, _outputPorts are populated by derived classes
+    // _inputData, _outputData are initialized by initializeDataVectors
     connect(&_undoStack, &QUndoStack::canUndoChanged, this, [this](bool canUndo)
     {
         Q_EMIT undoRedoAvailabilityChanged(canUndo, _undoStack.canRedo());
@@ -35,7 +35,6 @@ void BaseNodeDelegateModel::setNodeCaption(const QString& caption)
     }
 }
 
-// --- 端口信息 ---
 QString BaseNodeDelegateModel::portCaption(PortType portType, PortIndex portIndex) const
 {
     const auto& ports = (portType == PortType::In) ? _inputPorts : _outputPorts;
@@ -53,67 +52,65 @@ unsigned int BaseNodeDelegateModel::nPorts(PortType portType) const
 
 NodeDataType BaseNodeDelegateModel::dataType(PortType portType, PortIndex portIndex) const
 {
-    // 直接访问 protected 成员
+    // Directly access protected members
     const auto& ports = (portType == PortType::In) ? _inputPorts : _outputPorts;
     if (static_cast<size_t>(portIndex) < ports.size())
     {
         return ports[portIndex].dataType;
     }
-    return {"invalid", "Invalid"}; // 返回无效类型
+    return {"invalid", "Invalid"}; // Return invalid type
 }
 
-// --- 内部辅助函数 ---
 void BaseNodeDelegateModel::initializeDataVectors()
 {
     _inputData.resize(_inputPorts.size());
     _outputData.resize(_outputPorts.size());
 }
 
-// --- 数据处理 ---
 void BaseNodeDelegateModel::setInData(std::shared_ptr<NodeData> data, PortIndex portIndex)
 {
-    // 验证索引是否在静态定义的输入端口范围内
+    // Validate that the index is within the range of statically defined input ports
     if (static_cast<size_t>(portIndex) < _inputPorts.size())
     {
-        // 检查数据是否实际更改（这里是简单的指针检查）
+        // Check if data actually changed (this is a simple pointer check)
         if (_inputData[portIndex] != data)
         {
-            createUndoableStateChange([this, data, portIndex]()
-            {
-                _inputData[portIndex] = data;
-                processInputs();
-            }, QObject::tr("Set Input Data on Port %1").arg(portIndex));
+        	_inputData[portIndex] = data;
+        	processInputs();
+            // createUndoableStateChange([this, data, portIndex]()
+            // {
+            //     _inputData[portIndex] = data;
+            //     processInputs();
+            // }, QObject::tr("Set Input Data on Port %1").arg(portIndex));
         }
     }
     else
     {
-        qWarning() << caption() << ": setInData - 索引" << portIndex << "超出了输入端口范围。";
+        qWarning() << caption() << ": setInData - Index" << portIndex << "is out of input port range.";
     }
 }
 
 std::shared_ptr<NodeData> BaseNodeDelegateModel::outData(PortIndex portIndex)
 {
-    // 验证索引是否在静态定义的输出端口范围内
+    // Validate that the index is within the range of statically defined output ports
     if (static_cast<size_t>(portIndex) < _outputPorts.size())
     {
-        // 检查内部数据向量大小是否一致（理论上应该由 initializeDataVectors 保证）
+        // Check if internal data vector size is consistent (should ideally be guaranteed by initializeDataVectors)
         if (static_cast<size_t>(portIndex) < _outputData.size())
         {
-            // 返回由 processInputs() 计算的缓存数据
+            // Return cached data computed by processInputs()
             return _outputData[portIndex];
         }
         else
         {
-            // 这是一个异常情况，说明初始化或逻辑可能有问题
-            qWarning() << caption() << ": outData - 输出缓存大小与端口索引" << portIndex << "不匹配！";
-            // 尝试修正，但这可能掩盖了根本问题
-            // _outputData.resize(_outputPorts.size());
+            // This is an exceptional case, indicating a possible initialization or logic issue
+            qWarning() << caption() << ": outData - Output cache size does not match port index" << portIndex << "!";
             return nullptr;
         }
     }
     else
     {
-        qWarning() << caption() << ": outData 请求了无效的输出端口索引" << portIndex;
+        qWarning() << caption() << ": outData requested an invalid output port index" << portIndex;
         return nullptr;
     }
 }
@@ -366,44 +363,48 @@ std::shared_ptr<NodeData> loadNodeData(const QJsonValue& jsonVal)
     return loadedData;
 }
 
+
 QJsonObject BaseNodeDelegateModel::save() const
 {
-    QJsonObject modelJson = NodeDelegateModel::save();
-    modelJson["caption"] = _nodeCaption; // Save the current caption
+	QJsonObject modelJson = NodeDelegateModel::save();
+	modelJson["caption"] = _nodeCaption; // Save the current caption
 
-    // Saving input ports info (definitions) and output ports info (definitions)
-    // is NOT done in the base class. This is the responsibility of derived classes
-    // like DynamicPortsNodeModel if their ports are dynamic.
+	// Save input data (Save data content)
+	if (shouldSavePortData(PortType::In, -1)) {
+		QJsonArray inputDataArray;
+		for (PortIndex i = 0; i < _inputPorts.size(); ++i)
+		{
+			inputDataArray.append(
+				shouldSavePortData(PortType::In, i) ?
+				saveNodeData(_inputData[i]) : QJsonValue::Null);
+		}
+		modelJson["inputData"] = inputDataArray;
+		modelJson["inputDataSaved"] = true;
+	}
+	else
+	{
+		modelJson["inputDataSaved"] = false;
+	}
 
-    // Save input data (Save data content)
-    QJsonArray inputDataArray;
-    for (const auto& dataPtr : _inputData)
-    {
-        inputDataArray.append(saveNodeData(dataPtr));
-    }
-    modelJson["inputData"] = inputDataArray;
+	// Save output data
+	if (shouldSavePortData(PortType::In, -1)) {
+		QJsonArray outputDataArray;
+		for (PortIndex i = 0; i < _outputPorts.size(); ++i)
+		{
+			outputDataArray.append(
+				shouldSavePortData(PortType::Out, i) ?
+				saveNodeData(_outputData[i]) : QJsonValue::Null);
+		}
+		modelJson["outputData"] = outputDataArray;
+		modelJson["outputDataSaved"] = true;
+	}
+	else
+	{
+		modelJson["outputDataSaved"] = false;
+	}
 
-    // Check if output data should be saved
-    if (shouldSaveOutputData())
-    {
-        // Check the new virtual method
-        QJsonArray outputDataArray;
-        for (const auto& dataPtr : _outputData)
-        {
-            outputDataArray.append(saveNodeData(dataPtr));
-        }
-        modelJson["outputData"] = outputDataArray;
-        modelJson["outputDataSaved"] = true; // Add a flag to indicate output data was saved
-    }
-    else
-    {
-        modelJson["outputDataSaved"] = false; // Indicate output data was NOT saved
-    }
-
-    // Add any other common base class parameters/state here if needed.
-
-    qDebug() << "BaseNodeDelegateModel::save" << modelJson;
-    return modelJson;
+	qDebug() << "BaseNodeDelegateModel::save" << modelJson;
+	return modelJson;
 }
 
 void BaseNodeDelegateModel::load(QJsonObject const& p)
@@ -421,73 +422,58 @@ void BaseNodeDelegateModel::load(QJsonObject const& p)
         _nodeCaption = "New Node";
     }
 
-    // Loading input/output port definitions (_inputPorts, _outputPorts) is typically NOT
-    // done in the base class. It's the responsibility of derived classes if their ports are dynamic.
-    // For static-port nodes, the ports are defined in the constructor when the node is created.
-
     // IMPORTANT: Assumes _inputData and _outputData vectors have ALREADY been sized
     // correctly based on the node type's static port definitions (in the constructor)
     // OR correctly sized by a derived class (like DynamicPortsNodeModel) AFTER loading
     // the dynamic port definitions.
 
     // Load input data values
-    if (p.contains("inputData") && p["inputData"].isArray())
+    // Only attempt to load inputData if 'inputDataSaved' flag is true and the array exists
+    if (p.contains("inputDataSaved") && p["inputDataSaved"].toBool() && p.contains("inputData") && p["inputData"].isArray())
     {
         QJsonArray inputDataArray = p["inputData"].toArray();
-        // Load up to the size of the current input data vector, ignoring excess in JSON
         int dataToLoadCount = std::min(inputDataArray.size(), (int)_inputData.size());
 
         for (int i = 0; i < dataToLoadCount; ++i)
         {
-            _inputData[i] = loadNodeData(inputDataArray[i]);
+            // Only load if the JSON value is not Null.
+            // If it's Null, _inputData[i] remains as initialized (e.g., default values or nullptr).
+            if (!inputDataArray[i].isNull())
+            {
+                _inputData[i] = loadNodeData(inputDataArray[i]);
+            }
         }
-        // If JSON array was smaller, remaining _inputData elements stay as initialized (likely nullptr)
+        qDebug() << "BaseNodeDelegateModel::load: Input data processed.";
     }
     else
     {
-        // If no inputData array in JSON, inputs remain as initialized (e.g., default values or nullptr)
-        qWarning() << "BaseNodeDelegateModel::load: No 'inputData' array found or invalid in JSON.";
+        qDebug() << "BaseNodeDelegateModel::load: 'inputDataSaved' is false or 'inputData' array not found/invalid in JSON. Inputs will remain as initialized.";
     }
 
-    bool outputDataWasSaved = p.contains("outputDataSaved") && p["outputDataSaved"].toBool();
-    bool outputDataLoadedSuccessfully = false;
-
-    // Check if output data should have been saved and if it exists in the JSON
-    if (outputDataWasSaved && shouldSaveOutputData() && p.contains("outputData") && p["outputData"].isArray())
+    // Load output data values
+    // Only attempt to load outputData if 'outputDataSaved' flag is true and the array exists
+    if (p.contains("outputDataSaved") && p["outputDataSaved"].toBool() && p.contains("outputData") && p["outputData"].isArray())
     {
         QJsonArray outputDataArray = p["outputData"].toArray();
-        // Load up to the size of the current output data vector
         int dataToLoadCount = std::min(outputDataArray.size(), (int)_outputData.size());
 
         for (int i = 0; i < dataToLoadCount; ++i)
         {
-            _outputData[i] = loadNodeData(outputDataArray[i]);
+            // Only load if the JSON value is not Null.
+            // If it's Null, _outputData[i] remains as initialized (e.g., default values or nullptr).
+            if (!outputDataArray[i].isNull())
+            {
+                _outputData[i] = loadNodeData(outputDataArray[i]);
+            }
         }
-        outputDataLoadedSuccessfully = true; // Indicate successful loading attempt
-        qDebug() << "BaseNodeDelegateModel::load: Output data loaded from JSON.";
-    }
-    else if (shouldSaveOutputData() && !outputDataWasSaved)
-    {
-        // Case where the node *should* save output data but it wasn't found in the JSON
-        qWarning() <<
-            "BaseNodeDelegateModel::load: Node configured to save output data, but 'outputData' was not found or 'outputDataSaved' is false in JSON. Outputs will be recomputed.";
+        qDebug() << "BaseNodeDelegateModel::load: Output data processed.";
     }
     else
     {
-        // Case where the node is NOT configured to save output data, or JSON is invalid
-        qDebug() <<
-            "BaseNodeDelegateModel::load: Node not configured to save output data or JSON invalid. Outputs will be recomputed.";
+        qDebug() << "BaseNodeDelegateModel::load: 'outputDataSaved' is false or 'outputData' array not found/invalid in JSON. Outputs will remain as initialized.";
     }
 
-    // Trigger recalculation ONLY if output data was NOT successfully loaded.
-    // This ensures outputs are consistent with the loaded inputs/state,
-    // especially when loading outputs is skipped or fails.
-    if (!outputDataLoadedSuccessfully)
-    {
-        processInputs();
-    }
-    else
-    {
-        qDebug() << "BaseNodeDelegateModel::load: Output data loaded, processInputs skipped.";
-    }
+    // processInputs() is never automatically called by load().
+    // It is now the responsibility of the system or a derived class to explicitly call
+    // processInputs() after loading if recalculation is needed.
 }
