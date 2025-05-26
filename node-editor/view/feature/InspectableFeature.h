@@ -1,17 +1,22 @@
 #pragma once
 
-#include "NodeStateAccessorFeature.hpp"
+#include <QWidget>
 
-class InspectableFeature : public NodeStateAccessorFeature
+class BaseNodeDelegateModel;
+
+class InspectableFeature
 {
 public:
-    InspectableFeature(BaseNodeDelegateModel* model);
-    ~InspectableFeature() override = default;
-    
+	explicit InspectableFeature(BaseNodeDelegateModel* model);
+	virtual ~InspectableFeature() = default;
+
 protected:
-    /**
-     * @brief Shows the NodeInfoDialog.
-     * @param parent Optional parent widget for the dialog.
-     */
-    void showNodeInfoDialog(QWidget* parent = nullptr);
+	/**
+	 * @brief Shows the NodeInfoDialog.
+	 * @param parent Optional parent widget for the dialog.
+	 */
+	void showNodeInfoDialog(QWidget* parent = nullptr);
+
+private:
+	BaseNodeDelegateModel* _model;
 };

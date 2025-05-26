@@ -15,7 +15,7 @@
 
 // Project-specific includes - Ensure these paths are correct
 #include "view/registry/DataTypeRegistry.h"
-#include "view/feature/NodeStateAccessorFeature.hpp"
+#include "view/feature/NodeStateAccessor.hpp"
 #include "view/node/BaseNodeDelegateModel.h"
 #include "view/type/CustomNodeData.h"
 
@@ -53,7 +53,7 @@ public:
     void updateDisplayText() {
         if (!_model) return; // Guard against null model.
 
-        NodeStateAccessorFeature accessor(_model); // Accessor to get model's internal data.
+        NodeStateAccessor accessor(_model); // Accessor to get model's internal data.
         const auto& inputDataVec = accessor.getInputData(); // Get the vector of input data.
         QString valueStr = "<No Data>"; // Default string if no data is present.
 

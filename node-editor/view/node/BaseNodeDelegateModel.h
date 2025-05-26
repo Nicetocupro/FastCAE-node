@@ -53,7 +53,7 @@ class BaseNodeDelegateModel : public NodeDelegateModel
 {
     Q_OBJECT
 
-    friend class NodeStateAccessorFeature;
+    friend class NodeStateAccessor;
 
 public:
     BaseNodeDelegateModel();

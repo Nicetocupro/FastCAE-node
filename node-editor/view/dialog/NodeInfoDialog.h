@@ -3,48 +3,50 @@
 #include <QtNodes/NodeData>
 #include <QDialog>
 #include <memory>
+#include <QString>
 
-#include "view/feature/InspectableFeature.h"
+#include "view/feature/NodeStateAccessor.hpp"
 
 // Forward declarations
-QT_BEGIN_NAMESPACE
 class QTableWidget;
 class QTableWidgetItem;
 class QPushButton;
-QT_END_NAMESPACE
+class QLineEdit;
 
 /**
  * @brief Dialog to display node information (ports, types, values) and set unconnected inputs.
  */
 class NodeInfoDialog : public QDialog
 {
-    Q_OBJECT
+	Q_OBJECT
 
 public:
-    /**
-     * @brief Constructor for NodeInfoDialog.
-     * @param feature Pointer to the InspectableFeature that provides access to the node's data and the DataTypeRegistry.
-     * @param parent Optional parent widget.
-     */
-    explicit NodeInfoDialog(InspectableFeature* feature, QWidget *parent = nullptr);
+	/**
+	 * @brief Constructor for NodeInfoDialog.
+	 * @param model Pointer to the BaseNodeDelegateModel.
+	 * @param parent Optional parent widget.
+	 */
+	explicit NodeInfoDialog(BaseNodeDelegateModel* model, QWidget *parent = nullptr);
 
 private slots:
-    // Slot called when a "Set Value" button in the input table is clicked.
-    void onSetInputValueClicked();
+	// Slot called when a "Set Value" button in the input table is clicked.
+	void onSetInputValueClicked();
+	void onCaptionEdited(const QString& newCaption);
 
 private:
-    // Helper function to populate the input and output tables.
-    void populateTables();
+	// Helper function to populate the input and output tables.
+	void populateTables();
 
-    // Helper function to create and configure the table widgets.
-    void setupTables();
+	// Helper function to create and configure the table widgets.
+	void setupTables();
 
-    // Helper to format the value string for display (handles long strings).
-    void displayValueInCell(QTableWidget* table, int row, int col, const std::shared_ptr<QtNodes::NodeData>& data);
+	// Helper to format the value string for display (handles long strings).
+	void displayValueInCell(QTableWidget* table, int row, int col, const std::shared_ptr<QtNodes::NodeData>& data);
 
-    InspectableFeature* _feature; // Pointer to the feature
+	NodeStateAccessor _stateAccessor; // Holds an instance of NodeStateAccessor
 
-    QTableWidget* _inputTable;
-    QTableWidget* _outputTable;
-    QPushButton* _closeButton;
+	QLineEdit* _captionEdit;
+	QTableWidget* _inputTable;
+	QTableWidget* _outputTable;
+	QPushButton* _closeButton;
 };

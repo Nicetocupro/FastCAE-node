@@ -10,7 +10,7 @@
 #include <QByteArray>     // Explicit include for QByteArray
 
 #include "view/type/MimeTypes.h"
-#include "view/feature/NodeStateAccessorFeature.hpp"
+#include "view/feature/NodeStateAccessor.hpp"
 #include "view/type/CustomNodeData.h"
 #include "view/node/BaseNodeDelegateModel.h"
 
@@ -66,7 +66,7 @@ protected:
                  return;
             }
 
-            NodeStateAccessorFeature accessor(_model);
+            NodeStateAccessor accessor(_model);
             QtNodes::NodeDataType dataType = _model->dataType(PortType::In, _portIndex);
 
             QMimeData* mimeData = nullptr;

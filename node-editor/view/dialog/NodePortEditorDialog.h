@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/feature/EditableFeature.h"
+#include "view/feature/NodeStateAccessor.hpp"
 #include "view/registry/DataTypeRegistry.h"
 #include <QDialog>
 
@@ -12,11 +12,10 @@ class QLineEdit;
 class QComboBox;
 class QGroupBox;
 class QListWidgetItem;
-class EditableNodeModel; // The specific model class we are editing
-
+class DynamicPortsNodeModel; // The specific model class we are editing
 
 /**
- * @brief A dialog for interactively editing input and output ports of an EditableNodeModel.
+ * @brief A dialog for interactively editing input and output ports of a DynamicPortsNodeModel.
  */
 class NodePortEditorDialog : public QDialog
 {
@@ -28,8 +27,8 @@ public:
      * @param model The node model to be edited.
      * @param parent Optional parent widget.
      */
-    NodePortEditorDialog(EditableFeature* feature,
-                         QWidget* parent = nullptr);
+    explicit NodePortEditorDialog(DynamicPortsNodeModel* model,
+                                 QWidget* parent = nullptr);
 
     ~NodePortEditorDialog() override = default; // Default destructor
 
@@ -63,8 +62,10 @@ private:
     QListWidgetItem* getSelectedItem() const;     // Gets the currently selected list item
     int getSelectedIndex() const;                   // Gets the index of the selected port
 
-    // Pointers to the model and registry
-    EditableFeature* _feature;
+    // Helper to get the DynamicPortsNodeModel from the accessor
+    DynamicPortsNodeModel* getDynamicPortsNodeModel() const;
+
+    NodeStateAccessor _stateAccessor; // Holds an instance of NodeStateAccessor
 
     // UI Elements
     QListWidget* _inputListWidget;

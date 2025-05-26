@@ -1,10 +1,10 @@
 #include "NodePortEditorDialog.h"
 
-#include "view/node_model/EditableNodeModel.h"    // Access to the model
-#include "view/type/CustomNodeData.h"       // For potential type info (though not used directly here)
-#include <QtNodes/Definitions> // For PortType
+#include "view/node/DynamicPortsNodeModel.h"
+#include "view/type/CustomNodeData.h"
+#include <QtNodes/Definitions>
 
-#include <QtWidgets> // Includes all necessary widget headers
+#include <QtWidgets>
 #include <QDebug>
 
 // Use QtNodes namespace explicitly to avoid ambiguity
@@ -13,10 +13,10 @@ using QtNodes::PortIndex;
 using QtNodes::NodeDataType;
 using QtNodes::InvalidPortIndex;
 
-NodePortEditorDialog::NodePortEditorDialog(EditableFeature* feature,
+NodePortEditorDialog::NodePortEditorDialog(DynamicPortsNodeModel* model,
                                            QWidget* parent)
     : QDialog(parent),
-      _feature(feature),
+      _stateAccessor(model), // Initialize NodeStateAccessorFeature
       _inputListWidget(nullptr), // Initialize pointers to null
       _outputListWidget(nullptr),
       _addInputButton(nullptr),
@@ -34,14 +34,14 @@ NodePortEditorDialog::NodePortEditorDialog(EditableFeature* feature,
       _closeButton(nullptr),
       _isPopulatingFields(false)
 {
-    if (!_feature)
+    if (!_stateAccessor.getModel()) // Use accessor to get model
     {
         qCritical() << "NodePortEditorDialog: Model pointer is null!";
         // Potentially throw an exception or disable the dialog
         return;
     }
 
-    setWindowTitle(tr("Edit Node Ports: %1").arg(_feature->getModel()->caption()));
+    setWindowTitle(tr("Edit Node Ports: %1").arg(_stateAccessor.getCaption())); // Use accessor for caption
     setMinimumSize(600, 400);
 
     setupUI();
@@ -175,7 +175,7 @@ void NodePortEditorDialog::populateLists()
     _inputListWidget->clear();
     _outputListWidget->clear();
 
-    const auto& inputPorts = _feature->getPorts(PortType::In);
+    const auto& inputPorts = _stateAccessor.getInputPorts(); // Use accessor
     for (PortIndex i = 0; i < inputPorts.size(); ++i)
     {
         const auto& portInfo = inputPorts[i];
@@ -186,7 +186,7 @@ void NodePortEditorDialog::populateLists()
         _inputListWidget->addItem(item);
     }
 
-    const auto& outputPorts = _feature->getOutputPorts();
+    const auto& outputPorts = _stateAccessor.getOutputPorts(); // Use accessor
     for (PortIndex i = 0; i < outputPorts.size(); ++i)
     {
         const auto& portInfo = outputPorts[i];
@@ -236,7 +236,7 @@ void NodePortEditorDialog::populateEditFields()
     if (selectedItem && selectedType != PortType::None)
     {
         PortIndex index = selectedItem->data(Qt::UserRole).toInt();
-        const auto& ports = _feature->getPorts(selectedType);
+        const auto& ports = (selectedType == PortType::In) ? _stateAccessor.getInputPorts() : _stateAccessor.getOutputPorts();
 
         if (index >= 0 && static_cast<size_t>(index) < ports.size())
         {
@@ -326,6 +326,12 @@ int NodePortEditorDialog::getSelectedIndex() const
     return InvalidPortIndex; // Or -1
 }
 
+DynamicPortsNodeModel* NodePortEditorDialog::getDynamicPortsNodeModel() const
+{
+    // Cast the BaseNodeDelegateModel* from the accessor to DynamicPortsNodeModel*
+    return static_cast<DynamicPortsNodeModel*>(_stateAccessor.getModel());
+}
+
 // --- Slots ---
 
 void NodePortEditorDialog::onInputSelectionChanged()
@@ -385,7 +391,7 @@ void NodePortEditorDialog::onAddInputClicked()
     QVariant defaultValue = _portDefaultValueLineEdit->text();
 
     // Call the model to add the port
-    PortIndex newIndex = _feature->getDynamicPortsNodeModel()->addPort(PortType::In, name, dataType, defaultValue);
+    PortIndex newIndex = getDynamicPortsNodeModel()->addPort(PortType::In, name, dataType, defaultValue);
 
     // Update UI
     populateLists();
@@ -416,7 +422,7 @@ void NodePortEditorDialog::onAddOutputClicked()
     // Outputs don't typically have default values set this way
     QVariant defaultValue;
 
-    PortIndex newIndex = _feature->getDynamicPortsNodeModel()->addPort(PortType::Out, name, dataType, defaultValue);
+    PortIndex newIndex = getDynamicPortsNodeModel()->addPort(PortType::Out, name, dataType, defaultValue);
     populateLists();
     if (newIndex != InvalidPortIndex && newIndex < _outputListWidget->count())
     {
@@ -432,7 +438,7 @@ void NodePortEditorDialog::onRemoveInputClicked()
         PortIndex indexToRemove = getSelectedIndex(); // Use helper
         if (indexToRemove != InvalidPortIndex)
         {
-            _feature->getDynamicPortsNodeModel()->removePort(PortType::In, indexToRemove);
+            getDynamicPortsNodeModel()->removePort(PortType::In, indexToRemove);
             populateLists(); // Also clears selection and edit fields
         }
     }
@@ -446,7 +452,7 @@ void NodePortEditorDialog::onRemoveOutputClicked()
         PortIndex indexToRemove = getSelectedIndex(); // Use helper
         if (indexToRemove != InvalidPortIndex)
         {
-            _feature->getDynamicPortsNodeModel()->removePort(PortType::Out, indexToRemove);
+            getDynamicPortsNodeModel()->removePort(PortType::Out, indexToRemove);
             populateLists();
         }
     }
@@ -461,7 +467,7 @@ void NodePortEditorDialog::onMoveInputUpClicked()
         if (oldIndex != InvalidPortIndex && oldIndex > 0)
         {
             PortIndex newIndex = oldIndex - 1;
-            _feature->getDynamicPortsNodeModel()->movePort(PortType::In, oldIndex, newIndex);
+            getDynamicPortsNodeModel()->movePort(PortType::In, oldIndex, newIndex);
             populateLists();
             // Re-select the moved item at its new index
             _inputListWidget->setCurrentRow(newIndex);
@@ -478,7 +484,7 @@ void NodePortEditorDialog::onMoveInputDownClicked()
         if (oldIndex != InvalidPortIndex && oldIndex < _inputListWidget->count() - 1)
         {
             PortIndex newIndex = oldIndex + 1;
-            _feature->getDynamicPortsNodeModel()->movePort(PortType::In, oldIndex, newIndex);
+            getDynamicPortsNodeModel()->movePort(PortType::In, oldIndex, newIndex);
             populateLists();
             _inputListWidget->setCurrentRow(newIndex);
         }
@@ -494,7 +500,7 @@ void NodePortEditorDialog::onMoveOutputUpClicked()
         if (oldIndex != InvalidPortIndex && oldIndex > 0)
         {
             PortIndex newIndex = oldIndex - 1;
-            _feature->getDynamicPortsNodeModel()->movePort(PortType::Out, oldIndex, newIndex);
+            getDynamicPortsNodeModel()->movePort(PortType::Out, oldIndex, newIndex);
             populateLists();
             _outputListWidget->setCurrentRow(newIndex);
         }
@@ -510,7 +516,7 @@ void NodePortEditorDialog::onMoveOutputDownClicked()
         if (oldIndex != InvalidPortIndex && oldIndex < _outputListWidget->count() - 1)
         {
             PortIndex newIndex = oldIndex + 1;
-            _feature->getDynamicPortsNodeModel()->movePort(PortType::Out, oldIndex, newIndex);
+            getDynamicPortsNodeModel()->movePort(PortType::Out, oldIndex, newIndex);
             populateLists();
             _outputListWidget->setCurrentRow(newIndex);
         }
@@ -552,7 +558,7 @@ void NodePortEditorDialog::onEditFieldsChanged()
         }
 
         // Call the model's edit method
-        bool changed = _feature->getDynamicPortsNodeModel()->editPort(selectedType, index, newName, newDataType,
+        bool changed = getDynamicPortsNodeModel()->editPort(selectedType, index, newName, newDataType,
                                                                     newDefaultValue);
 
         if (changed)

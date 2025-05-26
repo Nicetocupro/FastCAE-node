@@ -4,7 +4,6 @@
 #include "view/registry/DataTypeRegistry.h"
 #include "view/type/CustomNodeData.h"
 #include "view/node/InspectableNodeModel.h"
-
 #include <QtWidgets>
 
 // Define column indices for clarity
@@ -18,19 +17,24 @@ namespace OutputTableCols
     enum { Name, Type, Connections, Value, Count };
 }
 
-NodeInfoDialog::NodeInfoDialog(InspectableFeature* feature,
+NodeInfoDialog::NodeInfoDialog(BaseNodeDelegateModel* model,
                                QWidget* parent)
-    : QDialog(parent), _feature(feature)
+    : QDialog(parent), _stateAccessor(model)
 {
-    if (!_feature)
+    if (!_stateAccessor.getModel())
     {
         // Handle error: model pointer is null
         QMessageBox::critical(this, tr("Error"), tr("Node model is null."));
         return;
     }
 
-    setWindowTitle(tr("Node Information: %1").arg(_feature->getModel()->caption())); // 设置窗口标题“节点信息：...”
+    setWindowTitle(tr("Node Information: %1").arg(_stateAccessor.getCaption())); // 设置窗口标题“节点信息：...”
     setMinimumSize(600, 400); // Set a reasonable minimum size
+
+    // --- Caption Edit ---
+    QLabel* captionLabel = new QLabel(tr("Caption:"));
+    _captionEdit = new QLineEdit(_stateAccessor.getCaption());
+    connect(_captionEdit, &QLineEdit::textEdited, this, &NodeInfoDialog::onCaptionEdited);
 
     setupTables(); // Create and configure tables
     populateTables(); // Fill tables with data from the model
@@ -40,6 +44,13 @@ NodeInfoDialog::NodeInfoDialog(InspectableFeature* feature,
 
     // --- Layout ---
     QVBoxLayout* mainLayout = new QVBoxLayout(this);
+
+    // Caption Row
+    QHBoxLayout* captionLayout = new QHBoxLayout();
+    captionLayout->addWidget(captionLabel);
+    captionLayout->addWidget(_captionEdit);
+    mainLayout->addLayout(captionLayout);
+
     QSplitter* splitter = new QSplitter(Qt::Vertical); // Allow resizing sections
 
     QWidget* inputGroup = new QWidget();
@@ -105,15 +116,15 @@ void NodeInfoDialog::setupTables()
 
 void NodeInfoDialog::populateTables()
 {
-    if (!_feature) return;
+    if (!_stateAccessor.getModel()) return;
 
     // --- Populate Input Table ---
-    unsigned int inputCount = _feature->getModel()->nPorts(PortType::In);
+    unsigned int inputCount = _stateAccessor.getModel()->nPorts(PortType::In);
     _inputTable->setRowCount(inputCount);
     for (int i = 0; i < inputCount; ++i)
     {
-        if (i >= _feature->getInputPorts().size()) continue; // Bounds check
-        const PortInfo& portInfo = _feature->getInputPorts().at(i);
+        if (i >= _stateAccessor.getInputPorts().size()) continue; // Bounds check
+        const PortInfo& portInfo = _stateAccessor.getInputPorts().at(i);
 
         // Name & Type
         _inputTable->setItem(i, InputTableCols::Name, new QTableWidgetItem(portInfo.name));
@@ -126,7 +137,7 @@ void NodeInfoDialog::populateTables()
         _inputTable->setItem(i, InputTableCols::Connections, connectionItem); // Use new column index
 
         // Current Value
-        displayValueInCell(_inputTable, i, InputTableCols::Value, _feature->getInputData().at(i));
+        displayValueInCell(_inputTable, i, InputTableCols::Value, _stateAccessor.getInputData().at(i));
         // Access protected member
 
         // --- CHANGED: Set Value Button Logic ---
@@ -154,12 +165,12 @@ void NodeInfoDialog::populateTables()
 
 
     // --- Populate Output Table ---
-    unsigned int outputCount = _feature->getModel()->nPorts(PortType::Out);
+    unsigned int outputCount = _stateAccessor.getModel()->nPorts(PortType::Out);
     _outputTable->setRowCount(outputCount);
     for (int i = 0; i < outputCount; ++i)
     {
-        if (i >= _feature->getOutputPorts().size()) continue; // Bounds check
-        const PortInfo& portInfo = _feature->getOutputPorts().at(i);
+        if (i >= _stateAccessor.getOutputPorts().size()) continue; // Bounds check
+        const PortInfo& portInfo = _stateAccessor.getOutputPorts().at(i);
 
         // Name & Type
         _outputTable->setItem(i, OutputTableCols::Name, new QTableWidgetItem(portInfo.name));
@@ -172,7 +183,7 @@ void NodeInfoDialog::populateTables()
         _outputTable->setItem(i, OutputTableCols::Connections, connectionItem); // Use new column index
 
         // Current Value
-        displayValueInCell(_outputTable, i, OutputTableCols::Value, _feature->getOutputData().at(i));
+        displayValueInCell(_outputTable, i, OutputTableCols::Value, _stateAccessor.getOutputData().at(i));
     }
     _outputTable->resizeRowsToContents();
 }
@@ -213,7 +224,7 @@ void NodeInfoDialog::displayValueInCell(QTableWidget* table, int row, int col,
 
     // Use QLabel for word wrap and tooltips
     QLabel* valueLabel = new QLabel(valueStr);
-    valueLabel->setWordWrap(true); // Enable word wrap 
+    valueLabel->setWordWrap(true);
     valueLabel->setToolTip(fullValueStr); // Set full text as tooltip
     valueLabel->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::LinksAccessibleByMouse); // Allow selection
     valueLabel->setAlignment(Qt::AlignVCenter | Qt::AlignLeft);
@@ -224,11 +235,11 @@ void NodeInfoDialog::displayValueInCell(QTableWidget* table, int row, int col,
 void NodeInfoDialog::onSetInputValueClicked()
 {
     QPushButton* button = qobject_cast<QPushButton*>(sender()); // Get the button that was clicked
-    if (!button || !_feature) return;
+    if (!button || !_stateAccessor.getModel()) return;
 
     bool ok;
     PortIndex portIndex = button->property("portIndex").toUInt(&ok); // Retrieve port index from property
-    if (!ok || static_cast<size_t>(portIndex) >= _feature->getInputPorts().size())
+    if (!ok || static_cast<size_t>(portIndex) >= _stateAccessor.getInputPorts().size())
     {
         qWarning() << "Could not get valid port index from button property.";
         return;
@@ -236,8 +247,8 @@ void NodeInfoDialog::onSetInputValueClicked()
 
     // Get current data (might be nullptr) and try to get initial text
     QString initialText;
-    std::shared_ptr<QtNodes::NodeData>& dataPtr = _feature->getInputData().at(portIndex);
     // Get reference to the shared_ptr
+    const std::shared_ptr<QtNodes::NodeData>& dataPtr = _stateAccessor.getInputData().at(portIndex);
     if (dataPtr)
     {
         auto customData = std::dynamic_pointer_cast<CustomNodeData>(dataPtr);
@@ -253,7 +264,7 @@ void NodeInfoDialog::onSetInputValueClicked()
     {
         // User clicked OK
         QString newValueStr = valueDialog.getTextValue();
-        BaseNodeDelegateModel* model = _feature->getModel(); // Get a pointer to the model.
+        BaseNodeDelegateModel* model = _stateAccessor.getModel(); // Get a pointer to the model.
 
         NodeDataType dataType = model->dataType(PortType::In, portIndex); // Get the required data type for the port.
 
@@ -302,7 +313,7 @@ void NodeInfoDialog::onSetInputValueClicked()
             _inputTable->resizeRowToContents(portIndex); // Adjust row height
 
             qDebug() << "Refreshing output table display after processInputs.";
-            unsigned int outputCount = _feature->getModel()->nPorts(PortType::Out);
+            unsigned int outputCount = _stateAccessor.getModel()->nPorts(PortType::Out);
             if (_outputTable->rowCount() != outputCount)
             {
                 // If the number of output ports somehow changed (unlikely here), rebuild table
@@ -318,9 +329,9 @@ void NodeInfoDialog::onSetInputValueClicked()
             {
                 // Ensure data vector has the corresponding entry
                 std::shared_ptr<QtNodes::NodeData> outputData = nullptr;
-                if (static_cast<size_t>(i) < _feature->getOutputData().size())
+                if (static_cast<size_t>(i) < _stateAccessor.getOutputData().size())
                 {
-                    outputData = _feature->getOutputData().at(i);
+                    outputData = _stateAccessor.getOutputData().at(i);
                 }
                 else
                 {
@@ -341,5 +352,14 @@ void NodeInfoDialog::onSetInputValueClicked()
                                  .arg(newValueStr)
                                  .arg(dataType.name));
         }
+    }
+}
+
+void NodeInfoDialog::onCaptionEdited(const QString& newCaption)
+{
+    if (_stateAccessor.getModel())
+    {
+        _stateAccessor.setCaption(newCaption);
+        setWindowTitle(tr("Node Information: %1").arg(newCaption));
     }
 }
