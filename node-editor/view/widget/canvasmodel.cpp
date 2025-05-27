@@ -16,6 +16,7 @@
 #include "view/node_model/DroppableDataNodeModel.hpp"
 #include "view/node_model/FileDroppableNodeModel.hpp"
 #include "view/node_model/StressInputNodeModel.hpp"
+#include "view/widget/nodepropertyeditor.h"
 
 // static std::shared_ptr<NodeDelegateModelRegistry> registerDataModels()
 // {
@@ -41,8 +42,9 @@
 //     return ret;
 // }
 
-CanvasModel::CanvasModel(QObject *parent)
+CanvasModel::CanvasModel(QObject* parent, NodePropertyEditor* propertyEditor)
 	: QObject(parent)
+	, _propertyEditor(propertyEditor)
 {
     dataFlowGraphModel = new DataFlowGraphModel(GlobalNodeModelRegistry::instance());
     scene = new DataFlowGraphicsScene(*dataFlowGraphModel, this);
@@ -67,12 +69,17 @@ void CanvasModel::addNode(const QPointF& pos, const QString& modelName)
     }
 }
 
+std::shared_ptr<NodeDelegateModelRegistry> CanvasModel::getInstance() {
+	return GlobalNodeModelRegistry::instance();
+}
+
 void CanvasModel::setupSignalConnections()
 {
     // 1. 连接 nodeClicked 信号
     connect(scene, &QtNodes::BasicGraphicsScene::nodeClicked,
             this, [this](QtNodes::NodeId nodeId)
             {
+		        qDebug() << "nodeClicked";
                 BaseNodeDelegateModel* statefulModel = dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
                 if (statefulModel)
                 {
@@ -84,10 +91,13 @@ void CanvasModel::setupSignalConnections()
     connect(scene, &QtNodes::BasicGraphicsScene::nodeDoubleClicked,
             this, [this](QtNodes::NodeId nodeId)
             {
+				qDebug() << "nodeDoubleClicked";
                 BaseNodeDelegateModel* statefulModel = dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
                 if (statefulModel)
                 {
                     statefulModel->onNodeDoubleClicked();
+					_propertyEditor->setNodeModel(statefulModel);
+					_propertyEditor->show(); // 显示属性编辑器
                 }
             });
 
@@ -95,6 +105,7 @@ void CanvasModel::setupSignalConnections()
     connect(scene, &QtNodes::BasicGraphicsScene::nodeHovered,
             this, [this](QtNodes::NodeId nodeId, const QPoint& screenPos)
             {
+				qDebug() << "nodeHovered";
                 BaseNodeDelegateModel* statefulModel = dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
                 if (statefulModel)
                 {
@@ -106,6 +117,7 @@ void CanvasModel::setupSignalConnections()
     connect(scene, &QtNodes::BasicGraphicsScene::nodeHoverLeft,
             this, [this](QtNodes::NodeId nodeId)
             {
+				qDebug() << "nodeHoverLeft";
                 BaseNodeDelegateModel* statefulModel = dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
                 if (statefulModel)
                 {
@@ -117,11 +129,13 @@ void CanvasModel::setupSignalConnections()
     connect(scene, &QtNodes::BasicGraphicsScene::nodeContextMenu,
             this, [this](QtNodes::NodeId nodeId, const QPointF& screenPos)
             {
-                qDebug() << "NodeContextMenu" << screenPos;
+				qDebug() << "NodeContextMenu" << screenPos;
                 BaseNodeDelegateModel* statefulModel = dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
                 if (statefulModel)
                 {
                     statefulModel->onNodeContextMenu(screenPos);
                 }
             });
+
+
 }
