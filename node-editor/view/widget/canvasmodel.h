@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QtNodes/DataFlowGraphicsScene>
+#include <view/widget/nodepropertyeditor.h>
 
 using QtNodes::DataFlowGraphicsScene;
 using QtNodes::DataFlowGraphModel;
@@ -12,7 +13,7 @@ class CanvasModel : public QObject
     Q_OBJECT
 
 public:
-    CanvasModel(QObject* parent = nullptr);
+	CanvasModel(QObject* parent = nullptr, NodePropertyEditor* propertyEditor = nullptr);
     ~CanvasModel() = default;
 
 public:
@@ -21,7 +22,11 @@ public:
     DataFlowGraphicsScene* scene;
 
     void addNode(const QPointF& pos, const QString& modelName);
+	std::shared_ptr<NodeDelegateModelRegistry> getInstance();
 
 private:
-    void setupSignalConnections();
+	void setupSignalConnections();
+
+private:
+	NodePropertyEditor* _propertyEditor;
 };

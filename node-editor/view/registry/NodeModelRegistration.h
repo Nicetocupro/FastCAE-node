@@ -17,6 +17,7 @@
 #define REGISTER_NODE_MODEL(CLASS_NAME, CATEGORY_NAME_STRING) \
     [[maybe_unused]] struct NodeModel_##CLASS_NAME { \
         NodeModel_##CLASS_NAME() { \
+            qDebug() << "Registering model:" << #CLASS_NAME; \
             GlobalNodeModelRegistry::instance()->registerModel<CLASS_NAME>(CATEGORY_NAME_STRING); \
         } \
     } inline g_registrar_instance_##CLASS_NAME;

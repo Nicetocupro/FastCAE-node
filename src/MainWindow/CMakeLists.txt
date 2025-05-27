@@ -3,6 +3,8 @@
 #-----------------------------------------------------------------------------
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/..)
 
+set(CMAKE_CXX_STANDARD 17)
+
 #-----------------------------------------------------------------------------
 # 自动添加 include 目录
 #-----------------------------------------------------------------------------
@@ -126,7 +128,10 @@ list(APPEND _runtimes_libraries
     VTK::zlib
 )
 
-target_include_directories(MainWindow PRIVATE ${Qwt_INCLUDE_DIRS})
+target_include_directories(MainWindow PRIVATE 
+    ${Qwt_INCLUDE_DIRS}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../node-editor/QtNodes
+)
 
 #-----------------------------------------------------------------------------
 # 链接依赖库
@@ -134,6 +139,7 @@ target_include_directories(MainWindow PRIVATE ${Qwt_INCLUDE_DIRS})
 target_link_libraries(MainWindow PRIVATE
     ${_runtimes_libraries}
     ${_depend_library}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../node-editor/QtNodes/lib-debug/QtNodes.lib
 )
 
 #-----------------------------------------------------------------------------

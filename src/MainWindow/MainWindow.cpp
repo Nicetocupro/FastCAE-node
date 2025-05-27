@@ -72,6 +72,8 @@
 #include <QMessageBox>
 #include <QSignalMapper>
 #include <QTreeWidgetItem>
+#include <QGroupBox>
+
 // ribbon
 #include "SARibbonBar/SARibbonBar.h"
 #include "SARibbonBar/SARibbonCategory.h"
@@ -91,6 +93,9 @@
 #include "view/widget/allnodelist.h"
 #include "view/widget/nodeinfo.h"
 #include "view/widget/nodecanvas.h"
+#include "view/widget/nodepropertyeditor.h"
+#include "view/widget/FileListTab.h"
+#include <QTimer>
 
 namespace GUI {
 	MainWindow::MainWindow(bool useRibbon)
@@ -1359,61 +1364,109 @@ namespace GUI {
 
 	void MainWindow::replaceWithMyCanvas()
 	{
-		// Step 1: 获取 FastCAE 原来的中央部件和画布
-		QMdiArea*	 oldCanvas	= _ui->mdiArea;
+		// Step 1: Remove old central widget
+		QWidget* oldCentral = centralWidget();
+		if(oldCentral) {
+			oldCentral->deleteLater();
+		}
 
-		// Step 2: 创建你的模型和画布
-		CanvasModel* model		= new CanvasModel(this);
-		NodeCanvas*	 myCanvas	= new NodeCanvas(model, this);
+		// Step 2: Create left control panel (甲方 implementation, placeholder)
+		QWidget* controlPanel = new QWidget(this);
+		controlPanel->setFixedHeight(220); // Fixed height
+		QVBoxLayout* controlLayout = new QVBoxLayout(controlPanel);
+		controlLayout->setContentsMargins(5, 5, 5, 5);
 
-		// Step 3: 创建左侧模板列表
-		auto		 tab_widget = new QTabWidget;
-		tab_widget->setTabPosition(QTabWidget::North);
-		AllNodeList* all_node = new AllNodeList();
-		QString		 s1		  = QStringLiteral("输入节点");
-		QString		 s2		  = "Resource";
-		Q_EMIT all_node->add_item(s1, s2);
-		s1 = QStringLiteral("文本输入节点");
-		s2 = "TextResource";
-		Q_EMIT all_node->add_item(s1, s2);
-		s1 = QStringLiteral("输出节点");
-		s2 = "Display";
-		Q_EMIT all_node->add_item(s1, s2);
-		s1 = QStringLiteral("运算节点");
-		s2 = "Operation";
-		Q_EMIT all_node->add_item(s1, s2);
-		tab_widget->addTab(all_node, QStringLiteral("模板"));
-		tab_widget->addTab(new QWidget, QStringLiteral("使用"));
+		// 创建 Tab 页容器
+		QTabWidget* controlTabWidget = new QTabWidget(this);
+		controlTabWidget->setTabPosition(QTabWidget::North);
 
-		// Step 5: 使用 QSplitter 组合布局
-		QSplitter* splitter		= new QSplitter(Qt::Horizontal);
-		splitter->addWidget(tab_widget);   // 左侧模板
-		splitter->addWidget(myCanvas);	   // 中间画布
+		// 创建文件列表 Tab 页
+		FileListTab* fileListTab = new FileListTab(this);
+		controlTabWidget->addTab(fileListTab, tr("Control Panel"));
 
-		// Step 6: 设置中央部件
+		// 添加到控制面板
+		controlLayout->addWidget(controlTabWidget);
+
+		// Step 3: Create node management module (with title + sample nodes)
+		QGroupBox*	 nodeManagerGroupBox = new QGroupBox(tr("Node Management Module"), this);
+		QVBoxLayout* nodeManagerLayout	 = new QVBoxLayout(nodeManagerGroupBox);
+		nodeManagerLayout->setContentsMargins(5, 5, 5, 5);
+
+		AllNodeList* nodeManager = new AllNodeList();
+		nodeManagerLayout->addWidget(nodeManager);
+
+		// Step 4: Create node property editor (as floating window)
+		NodePropertyEditor* propertyEditor =
+			new NodePropertyEditor(tr("Node Properties Editor"), this);
+		addDockWidget(Qt::RightDockWidgetArea, propertyEditor);
+		propertyEditor->hide();
+
+		// Step 5: Create center canvas
+		CanvasModel* model		   = new CanvasModel(this, propertyEditor);
+		NodeCanvas*	 myCanvas	   = new NodeCanvas(model, this);
+
+		// Step 6: Populate node list from registry
+		/*
+		友情提示：
+				可能是因为多个dll链接导致的GlobalNodeModelRegistry传出的实例instance在不同模块中
+				出现不同的结果，这就导致在这个模块中我只能先在NodeEditor中先调用一次GlobalNodeModelRegistry
+				的实例之后，用model将实例传到这个模块中
+
+				至于具体原因和解决办法暂未找到
+		*/
+
+		auto		 registry	   = model->getInstance();
+
+		qDebug() << "Registry instance created at:" << registry.get();
+
+		auto allModelNames = registry->registeredModelCreators();
+
+		qDebug() << "Registered model names (from registry):";
+		for(const auto& pair : allModelNames) {
+			qDebug() << QString::fromStdString(pair.first.toStdString());
+
+			QString modelName = QString::fromStdString(pair.first.toStdString());
+
+			// 添加节点项（名称 + 类别）
+			Q_EMIT nodeManager->add_item(modelName, modelName);
+		}
+
+		// Step 7: Combine left layout (control panel + node management)
+		QWidget*	 leftContainer = new QWidget(this);
+		QVBoxLayout* leftLayout	   = new QVBoxLayout(leftContainer);
+		leftLayout->setSpacing(8);
+		leftLayout->setContentsMargins(5, 5, 5, 5);
+
+		leftLayout->addWidget(controlPanel);
+		leftLayout->addWidget(nodeManagerGroupBox);
+		leftLayout->addWidget(propertyEditor);
+
+		// Step 8: Use QSplitter to combine overall layout
+		QSplitter* mainSplitter = new QSplitter(Qt::Horizontal);
+		mainSplitter->addWidget(leftContainer);
+		mainSplitter->addWidget(myCanvas);
+
+		// Step 9: Set central widget
 		QWidget*	 centralWidget = new QWidget(this);
 		QVBoxLayout* layout		   = new QVBoxLayout(centralWidget);
 		layout->setContentsMargins(0, 0, 0, 0);
-		layout->addWidget(splitter);
-		centralWidget->setLayout(layout);
-		this->setCentralWidget(centralWidget);
+		layout->addWidget(mainSplitter);
+		setCentralWidget(centralWidget);
 
-		// Step 7: 移除旧的 ControlPanel（如果存在）
+		// Step 11: Remove old ControlPanel (if exists)
 		if(_controlPanel) {
 			removeDockWidget(_controlPanel);
 			delete _controlPanel;
 			_controlPanel = nullptr;
 		}
 
-		if (_messageWindow)
-		{
+		if(_messageWindow) {
 			removeDockWidget(_messageWindow);
 			delete _messageWindow;
 			_messageWindow = nullptr;
 		}
 
-		if (_processWindow)
-		{
+		if(_processWindow) {
 			removeDockWidget(_processWindow);
 			delete _processWindow;
 			_processWindow = nullptr;
