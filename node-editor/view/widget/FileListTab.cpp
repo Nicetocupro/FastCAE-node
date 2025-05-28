@@ -33,7 +33,7 @@ FileListTab::FileListTab(QWidget* parent)
 void FileListTab::loadFilesFromFolder(const QString& folderPath)
 {
 	QDir		  dir(folderPath);
-	QStringList	  filters = { "*.txt", "*.csv", "*.json", "*.xml" };
+	QStringList	  filters = { "*" }; // Changed to accept all files
 	QFileInfoList files	  = dir.entryInfoList(filters, QDir::Files);
 
 	fileListView->clear();
