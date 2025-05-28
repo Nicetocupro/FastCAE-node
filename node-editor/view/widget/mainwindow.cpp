@@ -10,7 +10,7 @@
 #include <qinputdialog.h>
 #include <qtabwidget.h>
 
-#include "nodepropertyeditor.h"
+#include "NodePropertyEditor/NodePropertyEditor.h"
 
 MainWindow::MainWindow(CanvasModel* model, QWidget* parent)
 	: QMainWindow(parent)
@@ -130,6 +130,6 @@ void MainWindow::init_widget()
 
 
 	NodePropertyEditor *m_propertyEditor;
-	m_propertyEditor = new NodePropertyEditor("Properties", this);
+	m_propertyEditor = new NodePropertyEditor(this);
 	addDockWidget(Qt::RightDockWidgetArea, m_propertyEditor); // 停靠在右侧
 }

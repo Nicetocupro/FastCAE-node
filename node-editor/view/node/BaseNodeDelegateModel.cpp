@@ -8,6 +8,8 @@
 #include "view/command/NodeStateChangeCommand.h"
 #include "view/type/CustomNodeData.h"
 
+#include "view/widget/NodePropertyEditor/NodePropertyEditor.h"
+
 BaseNodeDelegateModel::BaseNodeDelegateModel()
 {
     // Constructor now does not do port-related initialization
@@ -211,6 +213,29 @@ void BaseNodeDelegateModel::outputConnectionDeleted(const ConnectionId& connecti
     {
         qWarning() << "  Invalid output port index" << outPortIndex << "in outputConnectionDeleted.";
     }
+}
+
+QMenu* BaseNodeDelegateModel::getContextMenu(QWidget* parent)
+{
+	QMenu* contextMenu = new QMenu(parent);
+
+	QAction *undoAction = contextMenu->addAction(QStringLiteral("Undo"));
+	undoAction->setEnabled(_undoStack.canUndo());
+	connect(undoAction, &QAction::triggered, this, &BaseNodeDelegateModel::undo);
+
+	QAction *redoAction = contextMenu->addAction(QStringLiteral("Redo"));
+	redoAction->setEnabled(_undoStack.canRedo());
+	connect(redoAction, &QAction::triggered, this, &BaseNodeDelegateModel::redo);
+
+	QAction *editAction = contextMenu->addAction(QStringLiteral("Edit"));
+	connect(editAction, &QAction::triggered, [this]() {
+		if (_propertyEditor) {
+			_propertyEditor->setNodeModel(this);
+			_propertyEditor->show();
+		}
+	});
+
+	return contextMenu;
 }
 
 void BaseNodeDelegateModel::createUndoableStateChange(const QJsonObject& oldState, const QJsonObject& newState,
@@ -476,4 +501,14 @@ void BaseNodeDelegateModel::load(QJsonObject const& p)
     // processInputs() is never automatically called by load().
     // It is now the responsibility of the system or a derived class to explicitly call
     // processInputs() after loading if recalculation is needed.
+}
+
+
+void BaseNodeDelegateModel::onNodeContextMenu(QPointF const pos)
+{
+	Q_UNUSED(pos);
+	QWidget* parentWidget = qobject_cast<QWidget*>(sender());
+	QMenu* menu = getContextMenu(parentWidget);
+	menu->exec(QCursor::pos());
+	menu->deleteLater();
 }

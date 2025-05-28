@@ -79,6 +79,8 @@ public:
     // Getter for the model
     BaseNodeDelegateModel* getModel() const { return _model; }
 
+	void setModel(BaseNodeDelegateModel* model) { _model = model; }
+
 protected:
     BaseNodeDelegateModel* _model; // Non-owning pointer
 };

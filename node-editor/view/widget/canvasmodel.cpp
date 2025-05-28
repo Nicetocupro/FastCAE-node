@@ -16,7 +16,7 @@
 #include "view/node_model/DroppableDataNodeModel.hpp"
 #include "view/node_model/FileDroppableNodeModel.hpp"
 #include "view/node_model/StressInputNodeModel.hpp"
-#include "view/widget/nodepropertyeditor.h"
+#include "NodePropertyEditor/NodePropertyEditor.h"
 
 // static std::shared_ptr<NodeDelegateModelRegistry> registerDataModels()
 // {
@@ -96,8 +96,6 @@ void CanvasModel::setupSignalConnections()
                 if (statefulModel)
                 {
                     statefulModel->onNodeDoubleClicked();
-					_propertyEditor->setNodeModel(statefulModel);
-					_propertyEditor->show(); // 显示属性编辑器
                 }
             });
 
@@ -129,7 +127,6 @@ void CanvasModel::setupSignalConnections()
     connect(scene, &QtNodes::BasicGraphicsScene::nodeContextMenu,
             this, [this](QtNodes::NodeId nodeId, const QPointF& screenPos)
             {
-				qDebug() << "NodeContextMenu" << screenPos;
                 BaseNodeDelegateModel* statefulModel = dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
                 if (statefulModel)
                 {
@@ -138,4 +135,9 @@ void CanvasModel::setupSignalConnections()
             });
 
 
+	// connect(nullptr, &BaseNodeDelegateModel::showNodePropertiesRequested,
+	// 	this,[this](BaseNodeDelegateModel* model) {
+	// 		_propertyEditor->setNodeModel(model);
+	// 		_propertyEditor->show();
+	// 	});
 }

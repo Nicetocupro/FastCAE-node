@@ -2,7 +2,7 @@
 
 #include <QObject>
 #include <QtNodes/DataFlowGraphicsScene>
-#include <view/widget/nodepropertyeditor.h>
+#include "NodePropertyEditor/NodePropertyEditor.h"
 
 using QtNodes::DataFlowGraphicsScene;
 using QtNodes::DataFlowGraphModel;
