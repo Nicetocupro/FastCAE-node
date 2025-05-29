@@ -93,7 +93,7 @@
 #include "view/widget/allnodelist.h"
 #include "view/widget/nodeinfo.h"
 #include "view/widget/nodecanvas.h"
-#include "view/widget/nodepropertyeditor.h"
+#include "../../node-editor/view/widget/NodePropertyEditor/NodePropertyEditor.h"
 #include "view/widget/FileListTab.h"
 #include <QTimer>
 
@@ -1397,7 +1397,7 @@ namespace GUI {
 
 		// Step 4: Create node property editor (as floating window)
 		NodePropertyEditor* propertyEditor =
-			new NodePropertyEditor(tr("Node Properties Editor"), this);
+			new NodePropertyEditor(this);
 		addDockWidget(Qt::RightDockWidgetArea, propertyEditor);
 		propertyEditor->hide();
 

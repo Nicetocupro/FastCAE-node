@@ -4,10 +4,12 @@
 #include <QUndoStack>
 #include <vector>
 #include <memory>
+#include <QMenu>
 
 #include "view/registry/DataTypeRegistry.h"
 #include "view/registry/NodeModelRegistration.h"
 
+class NodePropertyEditor;
 using QtNodes::ConnectionId;
 using QtNodes::ConnectionPolicy;
 using QtNodes::NodeData;
@@ -129,8 +131,7 @@ public Q_SLOTS:
      * @param pos The screen position where the context menu was triggered.
      * @note This is not automatically called by QtNodes. Requires external connection to BasicGraphicsScene::nodeContextMenu signal.
      */
-    virtual void onNodeContextMenu(QPointF const pos)
-	{}
+    virtual void onNodeContextMenu(QPointF const pos);
 
 
 public Q_SLOTS:
@@ -158,6 +159,7 @@ public Q_SLOTS:
 
 Q_SIGNALS:
     void undoRedoAvailabilityChanged(bool canUndo, bool canRedo);
+	void showNodePropertiesRequested(BaseNodeDelegateModel* model);
 
 protected:
     /**
@@ -188,6 +190,15 @@ protected:
 		Q_UNUSED(portIndex);
 		return false; // Default: no port data is saved unless overridden.
 	}
+
+	/**
+	 * @brief Provides a default context menu for the node.
+	 * Derived classes can override this method to add custom actions.
+	 *
+	 * @param parent The parent widget for the menu (e.g., the scene's view or graphics item).
+	 * @return A QMenu pointer. The caller is responsible for executing and deleting it.
+	 */
+	virtual QMenu* getContextMenu(QWidget* parent);
 
     // To be called by derived classes or internal methods when a state change is about to occur
     // that should be part of a single undo/redo command.
