@@ -2,5 +2,6 @@
     <qresource prefix="/MyNode">
         <file>line.png</file>
         <file>terminal.png</file>
+        <file>test1.png</file>
     </qresource>
 </RCC>

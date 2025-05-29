@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file mainWindow.cpp
  * @brief 主窗口类源文件
  * @author FastCAE研发小组(fastcae@diso.cn)
@@ -95,7 +95,7 @@
 #include "view/widget/allnodelist.h"
 #include "view/widget/nodeinfo.h"
 #include "view/widget/nodecanvas.h"
-#include "view/widget/nodepropertyeditor.h"
+#include "../../node-editor/view/widget/NodePropertyEditor/NodePropertyEditor.h"
 #include "view/widget/FileListTab.h"
 
 namespace GUI {
