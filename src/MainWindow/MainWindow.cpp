@@ -1401,7 +1401,7 @@ void MainWindow::replaceWithMyCanvas()
 		// --- NodePropertyEditor (QDockWidget) ---
 		// Step 4: Create node property editor (作为真正的 QDockWidget)
 		// 确保 propertyEditor 是 MainWindow 的成员变量
-		propertyEditor = new NodePropertyEditor(tr("Node Properties Editor"), this);
+		propertyEditor = new NodePropertyEditor(this);
 		// 允许它浮动和移动，并指定它可以停靠的区域（可以更具体，这里设置为全部）
 		propertyEditor->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
 										| Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea);
