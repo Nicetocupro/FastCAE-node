@@ -29,7 +29,7 @@ public:
 
     	initializeDataVectors();
 
-    	getDropWidget()->setToolTip("Drop .lis files or a folder containing them, or VectorStringData.");
+    	// getDropWidget()->setToolTip("Drop .lis files or a folder containing them, or VectorStringData.");
     }
 
 	void processInputs() override {

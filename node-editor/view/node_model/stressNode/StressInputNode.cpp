@@ -12,7 +12,7 @@ StressInputNode::StressInputNode()
 
     initializeDataVectors();
 
-    getDropWidget()->setToolTip("Drop .lis files or a folder containing them.");
+    // getDropWidget()->setToolTip("Drop .lis files or a folder containing them.");
 }
 
 void StressInputNode::processInputs()
