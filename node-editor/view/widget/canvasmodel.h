@@ -27,6 +27,9 @@ public:
 private:
 	void setupSignalConnections();
 
+private slots:
+	void showNodeProperties(BaseNodeDelegateModel* model);
+
 private:
 	NodePropertyEditor* _propertyEditor;
 };

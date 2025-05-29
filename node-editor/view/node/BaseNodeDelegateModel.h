@@ -217,7 +217,4 @@ protected:
     std::vector<std::shared_ptr<NodeData>> _outputData; // Cache of output data
 
     QUndoStack _undoStack; // Each node has its own undo stack
-
-public:
-	static inline NodePropertyEditor* _propertyEditor = nullptr;
 };

@@ -8,38 +8,35 @@
 #include <QDebug>
 #include <QSpacerItem>
 #include <QIcon>
-#include <QStyle> // Needed for style pixmap
+#include <QStyle>
+
+#include "view/feature/NodeStateAccessor.hpp"
 
 NodeCaptionEditWidget::NodeCaptionEditWidget(QWidget *parent)
-    : QWidget(parent), m_nodeStateAccessor(nullptr)
+    : QWidget(parent), m_currentNodeModel(nullptr)
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(10, 10, 10, 10);
     mainLayout->setSpacing(10);
 
-    // Header Layout with title and close button
     QHBoxLayout *headerLayout = new QHBoxLayout();
     QLabel *headerLabel = new QLabel(tr("<b>Node Caption Properties</b>"));
     headerLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     headerLayout->addWidget(headerLabel, 1);
 
     m_closeToolButton = new QToolButton(this);
-    // Use standard pixmap for close icon for better platform integration
     QIcon closeIcon = QApplication::style()->standardIcon(QStyle::SP_TitleBarCloseButton);
     m_closeToolButton->setIcon(closeIcon);
     m_closeToolButton->setToolTip(tr("Close properties panel"));
     m_closeToolButton->setFixedSize(24, 24);
-    m_closeToolButton->setAutoRaise(true); // RE-ENABLE autoRaise for the flat look
+    m_closeToolButton->setAutoRaise(true);
 
-    // Apply QSS to ensure visibility and define hover/pressed states
-    m_closeToolButton->setStyleSheet(
-        "QToolButton { border: none; background-color: transparent; padding: 2px; }" // Default: transparent, no border
-        "QToolButton:hover { background-color: #e81123; border-radius: 3px; }"     // Windows 10/11 red on hover
-        "QToolButton:pressed { background-color: #f1707a; }"                       // Slightly lighter red on press
-        "QToolButton:disabled { opacity: 0.5; }"                                   // Grey out when disabled
-    );
-    // Note: The icon itself might need to be white for a dark red background.
-    // Standard icons typically adapt, but if not, you might need a custom icon.
+    // m_closeToolButton->setStyleSheet(
+    //     "QToolButton { border: none; background-color: transparent; padding: 2px; }"
+    //     "QToolButton:hover { background-color: #e81123; border-radius: 3px; }"
+    //     "QToolButton:pressed { background-color: #f1707a; }"
+    //     "QToolButton:disabled { opacity: 0.5; }"
+    // );
 
     connect(m_closeToolButton, &QToolButton::clicked, this, &NodeCaptionEditWidget::onCloseButtonClicked);
     headerLayout->addWidget(m_closeToolButton);
@@ -60,14 +57,15 @@ NodeCaptionEditWidget::NodeCaptionEditWidget(QWidget *parent)
     clear();
 }
 
-void NodeCaptionEditWidget::setNodeModel(NodeStateAccessor* accessor) {
-    m_nodeStateAccessor = accessor;
+void NodeCaptionEditWidget::setNodeModel(BaseNodeDelegateModel* model) {
+    m_currentNodeModel = model;
     refreshDisplay();
 }
 
 void NodeCaptionEditWidget::refreshDisplay() {
-    if (m_nodeStateAccessor && m_nodeStateAccessor->getModel()) {
-        QString currentCaption = m_nodeStateAccessor->getCaption();
+    if (m_currentNodeModel) {
+        NodeStateAccessor tempAccessor(m_currentNodeModel);
+        QString currentCaption = tempAccessor.getCaption();
         m_captionLineEdit->setText(currentCaption);
         m_captionLineEdit->setEnabled(true);
         m_closeToolButton->setEnabled(true);
@@ -77,16 +75,17 @@ void NodeCaptionEditWidget::refreshDisplay() {
 }
 
 void NodeCaptionEditWidget::onCaptionEditingFinished() {
-    if (m_nodeStateAccessor && m_nodeStateAccessor->getModel()) {
+    if (m_currentNodeModel) {
+        NodeStateAccessor tempAccessor(m_currentNodeModel);
         QString newCaption = m_captionLineEdit->text().trimmed();
-        if (newCaption != m_nodeStateAccessor->getCaption()) {
+        if (newCaption != tempAccessor.getCaption()) {
             if (newCaption.isEmpty()) {
                 QMessageBox::warning(this, tr("Warning"), tr("Node caption cannot be empty."));
-                m_captionLineEdit->setText(m_nodeStateAccessor->getCaption());
+                m_captionLineEdit->setText(tempAccessor.getCaption());
                 return;
             }
 
-            m_nodeStateAccessor->setCaption(newCaption);
+            tempAccessor.setCaption(newCaption);
             qDebug() << "NodeCaptionEditWidget: Node caption updated to:" << newCaption;
             emit captionEdited(newCaption);
         }
@@ -98,7 +97,7 @@ void NodeCaptionEditWidget::clear() {
     m_captionLineEdit->setPlaceholderText(tr("No node selected"));
     m_captionLineEdit->setEnabled(false);
     m_closeToolButton->setEnabled(false);
-    m_nodeStateAccessor = nullptr;
+    m_currentNodeModel = nullptr;
 }
 
 void NodeCaptionEditWidget::onCloseButtonClicked() {

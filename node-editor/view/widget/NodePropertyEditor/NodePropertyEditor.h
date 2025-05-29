@@ -7,9 +7,7 @@
 #include <QLabel>
 
 #include "view/node/BaseNodeDelegateModel.h"
-#include "view/feature/NodeStateAccessor.hpp"
 
-// Forward declarations of our new widgets
 class NodeDataEditWidget;
 class NodeCaptionEditWidget;
 
@@ -67,9 +65,7 @@ private:
     NodeCaptionEditWidget *m_captionEditWidget;
 
     BaseNodeDelegateModel *m_currentNodeModel;
-    NodeStateAccessor m_nodeStateAccessor;
 
-    // Fixed tree items (now custom types)
     PortTreeWidgetItem *m_nodeCaptionItem;
     PortTreeWidgetItem *m_taskInputGroupItem;
     PortTreeWidgetItem *m_taskOutputGroupItem;

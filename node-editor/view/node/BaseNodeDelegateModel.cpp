@@ -229,10 +229,7 @@ QMenu* BaseNodeDelegateModel::getContextMenu(QWidget* parent)
 
 	QAction *editAction = contextMenu->addAction(QStringLiteral("Edit"));
 	connect(editAction, &QAction::triggered, [this]() {
-		if (_propertyEditor) {
-			_propertyEditor->setNodeModel(this);
-			_propertyEditor->show();
-		}
+		Q_EMIT showNodePropertiesRequested(this);
 	});
 
 	return contextMenu;

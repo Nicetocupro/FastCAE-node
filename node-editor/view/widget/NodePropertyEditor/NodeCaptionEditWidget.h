@@ -5,7 +5,7 @@
 #include <QLineEdit>
 #include <QToolButton>
 
-#include "view/feature/NodeStateAccessor.hpp"
+#include "view/node/BaseNodeDelegateModel.h"
 
 class NodeCaptionEditWidget : public QWidget {
 	Q_OBJECT
@@ -13,23 +13,21 @@ class NodeCaptionEditWidget : public QWidget {
 public:
 	explicit NodeCaptionEditWidget(QWidget *parent = nullptr);
 
-	// Sets the node model to be displayed/edited
-	void setNodeModel(NodeStateAccessor* accessor);
+	void setNodeModel(BaseNodeDelegateModel* model);
 
-	signals:
-		// Emitted when the caption is successfully changed
-		void captionEdited(const QString& newCaption);
-	void closed(); // Signal emitted when close button is clicked
+signals:
+	void captionEdited(const QString& newCaption);
+	void closed();
 
 private slots:
 	void onCaptionEditingFinished();
-	void onCloseButtonClicked(); // Slot for the close button
+	void onCloseButtonClicked();
 
 private:
 	void refreshDisplay();
-	void clear(); // Helper to reset the widget state
+	void clear();
 
-	NodeStateAccessor* m_nodeStateAccessor;
+	BaseNodeDelegateModel* m_currentNodeModel;
 
 	QLabel *m_captionLabel;
 	QLineEdit *m_captionLineEdit;
