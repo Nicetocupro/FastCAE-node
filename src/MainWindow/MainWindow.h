@@ -49,6 +49,7 @@ class QToolBar;
 class SARibbonCategory;
 // ribbon customize
 class SARibbonActionsManager;
+class NodePropertyEditor;
 
 namespace Ui {
 	class MainWindow;
@@ -526,7 +527,12 @@ namespace GUI {
 		// ribbon customize
 		SARibbonActionsManager*	   m_ribbonActionMgr{};
 
+		NodePropertyEditor*		   propertyEditor{};  // 存储 NodePropertyEditor 实例
+		QDockWidget*			   leftMainDock{};	  // 存储左侧主面板的 DockWidget 实例
+
 		void					   replaceWithMyCanvas();
+	public slots:
+		void restorePropertyEditorPosition(); // 用于将浮动的属性编辑器移回固定位置
 	};
 } // namespace GUI
 #endif

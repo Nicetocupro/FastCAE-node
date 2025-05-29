@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file mainWindow.cpp
  * @brief 主窗口类源文件
  * @author FastCAE研发小组(fastcae@diso.cn)
@@ -89,13 +89,14 @@
 #include <qlayout.h>
 #include <qinputdialog.h>
 #include <qtabwidget.h>
+#include <QTimer>
+
 #include "view/widget/canvasmodel.h"
 #include "view/widget/allnodelist.h"
 #include "view/widget/nodeinfo.h"
 #include "view/widget/nodecanvas.h"
 #include "../../node-editor/view/widget/NodePropertyEditor/NodePropertyEditor.h"
 #include "view/widget/FileListTab.h"
-#include <QTimer>
 
 namespace GUI {
 	MainWindow::MainWindow(bool useRibbon)
@@ -1362,7 +1363,7 @@ namespace GUI {
 		return m_ribbonActionMgr;
 	}
 
-	void MainWindow::replaceWithMyCanvas()
+void MainWindow::replaceWithMyCanvas()
 	{
 		// Step 1: Remove old central widget
 		QWidget* oldCentral = centralWidget();
@@ -1370,9 +1371,11 @@ namespace GUI {
 			oldCentral->deleteLater();
 		}
 
-		// Step 2: Create left control panel (甲方 implementation, placeholder)
+		// --- 左侧控制面板和节点管理模块 ---
+
+		// 创建控制面板容器
 		QWidget* controlPanel = new QWidget(this);
-		controlPanel->setFixedHeight(220); // Fixed height
+		controlPanel->setFixedHeight(200); // 固定高度
 		QVBoxLayout* controlLayout = new QVBoxLayout(controlPanel);
 		controlLayout->setContentsMargins(5, 5, 5, 5);
 
@@ -1384,10 +1387,10 @@ namespace GUI {
 		FileListTab* fileListTab = new FileListTab(this);
 		controlTabWidget->addTab(fileListTab, tr("Control Panel"));
 
-		// 添加到控制面板
+		// 添加到控制面板布局
 		controlLayout->addWidget(controlTabWidget);
 
-		// Step 3: Create node management module (with title + sample nodes)
+		// 创建节点管理模块
 		QGroupBox*	 nodeManagerGroupBox = new QGroupBox(tr("Node Management Module"), this);
 		QVBoxLayout* nodeManagerLayout	 = new QVBoxLayout(nodeManagerGroupBox);
 		nodeManagerLayout->setContentsMargins(5, 5, 5, 5);
@@ -1395,81 +1398,113 @@ namespace GUI {
 		AllNodeList* nodeManager = new AllNodeList();
 		nodeManagerLayout->addWidget(nodeManager);
 
-		// Step 4: Create node property editor (as floating window)
-		NodePropertyEditor* propertyEditor =
-			new NodePropertyEditor(this);
-		addDockWidget(Qt::RightDockWidgetArea, propertyEditor);
+		// --- NodePropertyEditor (QDockWidget) ---
+		// Step 4: Create node property editor (作为真正的 QDockWidget)
+		// 确保 propertyEditor 是 MainWindow 的成员变量
+		propertyEditor = new NodePropertyEditor(tr("Node Properties Editor"), this);
+		// 允许它浮动和移动，并指定它可以停靠的区域（可以更具体，这里设置为全部）
+		propertyEditor->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
+										| Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea);
+		propertyEditor->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable
+									| QDockWidget::DockWidgetFloatable);
+		// 初始时可以隐藏
 		propertyEditor->hide();
 
+		// --- 中心画布 ---
 		// Step 5: Create center canvas
-		CanvasModel* model		   = new CanvasModel(this, propertyEditor);
-		NodeCanvas*	 myCanvas	   = new NodeCanvas(model, this);
+		CanvasModel* model	  = new CanvasModel(this, propertyEditor);
+		NodeCanvas*	 myCanvas = new NodeCanvas(model, this);
 
+		// --- 注册节点列表 ---
 		// Step 6: Populate node list from registry
-		/*
-		友情提示：
-				可能是因为多个dll链接导致的GlobalNodeModelRegistry传出的实例instance在不同模块中
-				出现不同的结果，这就导致在这个模块中我只能先在NodeEditor中先调用一次GlobalNodeModelRegistry
-				的实例之后，用model将实例传到这个模块中
-
-				至于具体原因和解决办法暂未找到
-		*/
-
-		auto		 registry	   = model->getInstance();
-
+		auto		 registry = model->getInstance();
 		qDebug() << "Registry instance created at:" << registry.get();
-
 		auto allModelNames = registry->registeredModelCreators();
-
 		qDebug() << "Registered model names (from registry):";
 		for(const auto& pair : allModelNames) {
 			qDebug() << QString::fromStdString(pair.first.toStdString());
-
 			QString modelName = QString::fromStdString(pair.first.toStdString());
-
-			// 添加节点项（名称 + 类别）
 			Q_EMIT nodeManager->add_item(modelName, modelName);
 		}
 
-		// Step 7: Combine left layout (control panel + node management)
-		QWidget*	 leftContainer = new QWidget(this);
-		QVBoxLayout* leftLayout	   = new QVBoxLayout(leftContainer);
-		leftLayout->setSpacing(8);
-		leftLayout->setContentsMargins(5, 5, 5, 5);
+		// --- 组合左侧 DockWidgets ---
+		// Step 7: 将 controlPanel 和 nodeManagerGroupBox 放入一个 QDockWidget
+		// 确保 leftMainDock 是 MainWindow 的成员变量
+		leftMainDock				 = new QDockWidget("Control & Nodes", this);
+		QWidget*	 leftMainContent = new QWidget(leftMainDock);
+		QVBoxLayout* leftMainLayout	 = new QVBoxLayout(leftMainContent);
+		leftMainLayout->setSpacing(8);
+		leftMainLayout->setContentsMargins(5, 5, 5, 5);
+		leftMainLayout->addWidget(controlPanel);
+		leftMainLayout->addWidget(nodeManagerGroupBox);
+		leftMainDock->setWidget(leftMainContent);
+		leftMainDock->setObjectName("LeftMainPanel"); // 用于保存/恢复状态
+		leftMainDock->setAllowedAreas(Qt::LeftDockWidgetArea
+									  | Qt::RightDockWidgetArea); // 允许它停靠的区域
+		leftMainDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable
+								  | QDockWidget::DockWidgetFloatable);
 
-		leftLayout->addWidget(controlPanel);
-		leftLayout->addWidget(nodeManagerGroupBox);
-		leftLayout->addWidget(propertyEditor);
+		// --- 布局 DockWidgets ---
+		// Step 8: 核心修改在这里！
+		// 先添加左侧主面板到左侧区域
+		addDockWidget(Qt::LeftDockWidgetArea, leftMainDock);
 
-		// Step 8: Use QSplitter to combine overall layout
+		// 然后，直接将 NodePropertyEditor 停靠在 leftMainDock 的下方
+		// 这一步会创建 leftMainDock 和 propertyEditor 之间的垂直分割
+		// 并且 propertyEditor 会占据下方区域，没有额外的可见占位符
+		addDockWidget(Qt::LeftDockWidgetArea, propertyEditor);		 // 先添加到同一个区域
+		splitDockWidget(leftMainDock, propertyEditor, Qt::Vertical); // 然后进行分割
+
+		propertyEditor->show(); // 确保属性编辑器在初始化后是可见的
+
+		// --- 设置中央部件 ---
+		// Step 9: 使用 QSplitter 组合主布局
 		QSplitter* mainSplitter = new QSplitter(Qt::Horizontal);
-		mainSplitter->addWidget(leftContainer);
+		// myCanvas 是主画布，作为 QSplitter 的一部分
 		mainSplitter->addWidget(myCanvas);
+		// myCanvas 应该占据大部分空间，可以设置拉伸因子
+		mainSplitter->setStretchFactor(0, 1);
 
-		// Step 9: Set central widget
-		QWidget*	 centralWidget = new QWidget(this);
-		QVBoxLayout* layout		   = new QVBoxLayout(centralWidget);
-		layout->setContentsMargins(0, 0, 0, 0);
-		layout->addWidget(mainSplitter);
-		setCentralWidget(centralWidget);
+		// 将 QSplitter 设置为中央部件
+		QWidget*	 centralWidgetContainer = new QWidget(this);
+		QVBoxLayout* mainLayout				= new QVBoxLayout(centralWidgetContainer);
+		mainLayout->setContentsMargins(0, 0, 0, 0);
+		mainLayout->addWidget(mainSplitter);
+		setCentralWidget(centralWidgetContainer);
 
+		// --- 清理旧的 DockWidgets ---
 		// Step 11: Remove old ControlPanel (if exists)
 		if(_controlPanel) {
 			removeDockWidget(_controlPanel);
 			delete _controlPanel;
 			_controlPanel = nullptr;
 		}
-
 		if(_messageWindow) {
 			removeDockWidget(_messageWindow);
 			delete _messageWindow;
 			_messageWindow = nullptr;
 		}
-
 		if(_processWindow) {
 			removeDockWidget(_processWindow);
 			delete _processWindow;
 			_processWindow = nullptr;
+		}
+	}
+
+	// --- 在 MainWindow.cpp 中实现恢复位置的槽函数 ---
+	void MainWindow::restorePropertyEditorPosition()
+	{
+		// 确保所有相关的 DockWidget 都已初始化
+		if(propertyEditor && leftMainDock) { // 注意这里是 leftMainDock，而不是 placeholderDock
+			// 先确保 propertyEditor 被 QMainWindow 管理（如果它当前是浮动的）
+			// addDockWidget 会将其从浮动状态拉回，如果它已经是停靠状态则无影响
+			// 选择一个允许的停靠区域，比如左侧或右侧，这不重要，因为它会被 splitDockWidget 覆盖
+			addDockWidget(Qt::LeftDockWidgetArea, propertyEditor); // 或 Qt::RightDockWidgetArea
+
+			// 然后将其停靠到 leftMainDock 的下方，强制其回到预设位置
+			splitDockWidget(leftMainDock, propertyEditor, Qt::Vertical);
+			propertyEditor->show(); // 确保显示
+			qDebug() << "NodePropertyEditor restored to fixed position.";
 		}
 	}
 } // namespace GUI
