@@ -527,12 +527,13 @@ namespace GUI {
 		// ribbon customize
 		SARibbonActionsManager*	   m_ribbonActionMgr{};
 
-		NodePropertyEditor*		   propertyEditor{};  // 存储 NodePropertyEditor 实例
-		QDockWidget*			   leftMainDock{};	  // 存储左侧主面板的 DockWidget 实例
+        NodePropertyEditor*		   propertyEditor{};   // 存储 NodePropertyEditor 实例
+		QDockWidget*			   controlPanelDock{}; // 新增：存储控制面板的 DockWidget 实例
+		QDockWidget*			   nodeManagerDock{};  // 新增：存储节点管理模块的 DockWidget 实例
 
 		void					   replaceWithMyCanvas();
 	public slots:
-		void restorePropertyEditorPosition(); // 用于将浮动的属性编辑器移回固定位置
+		void restoreDockWidgetPositions();	  // 新增：用于恢复所有 DockWidget 的位置
 	};
 } // namespace GUI
 #endif

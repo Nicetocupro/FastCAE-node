@@ -1363,7 +1363,7 @@ namespace GUI {
 		return m_ribbonActionMgr;
 	}
 
-void MainWindow::replaceWithMyCanvas()
+	void MainWindow::replaceWithMyCanvas()
 	{
 		// Step 1: Remove old central widget
 		QWidget* oldCentral = centralWidget();
@@ -1371,12 +1371,11 @@ void MainWindow::replaceWithMyCanvas()
 			oldCentral->deleteLater();
 		}
 
-		// --- 左侧控制面板和节点管理模块 ---
-
+		// --- 左侧控制面板 ---
 		// 创建控制面板容器
-		QWidget* controlPanel = new QWidget(this);
-		controlPanel->setFixedHeight(200); // 固定高度
-		QVBoxLayout* controlLayout = new QVBoxLayout(controlPanel);
+		QWidget* controlPanelWidget =
+			new QWidget(this); // A dedicated widget for the control panel content
+		QVBoxLayout* controlLayout = new QVBoxLayout(controlPanelWidget);
 		controlLayout->setContentsMargins(5, 5, 5, 5);
 
 		// 创建 Tab 页容器
@@ -1390,18 +1389,45 @@ void MainWindow::replaceWithMyCanvas()
 		// 添加到控制面板布局
 		controlLayout->addWidget(controlTabWidget);
 
-		// 创建节点管理模块
-		QGroupBox*	 nodeManagerGroupBox = new QGroupBox(tr("Node Management Module"), this);
-		QVBoxLayout* nodeManagerLayout	 = new QVBoxLayout(nodeManagerGroupBox);
+		// Step 2: Create Control Panel QDockWidget
+		// Ensure controlPanelDock is a MainWindow member variable
+		controlPanelDock = new QDockWidget(tr("Control Panel"), this);
+		controlPanelDock->setWidget(controlPanelWidget);
+		controlPanelDock->setObjectName("ControlPanelDock"); // For saving/restoring state
+		controlPanelDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
+										  | Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea);
+		controlPanelDock->setFeatures(QDockWidget::DockWidgetClosable
+									  | QDockWidget::DockWidgetMovable
+									  | QDockWidget::DockWidgetFloatable);
+		controlPanelDock->hide(); // Initially hidden, can be shown later
+
+		// --- 节点管理模块 ---
+		// 创建节点管理模块容器
+		QWidget* nodeManagerWidget =
+			new QWidget(this); // A dedicated widget for the node manager content
+		QVBoxLayout* nodeManagerLayout = new QVBoxLayout(nodeManagerWidget);
 		nodeManagerLayout->setContentsMargins(5, 5, 5, 5);
 
 		AllNodeList* nodeManager = new AllNodeList();
 		nodeManagerLayout->addWidget(nodeManager);
 
+		// Step 3: Create Node Management QDockWidget
+		// Ensure nodeManagerDock is a MainWindow member variable
+		nodeManagerDock = new QDockWidget(tr("Node Management Module"), this);
+		nodeManagerDock->setWidget(nodeManagerWidget);
+		nodeManagerDock->setObjectName("NodeManagerDock"); // For saving/restoring state
+		nodeManagerDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
+										 | Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea);
+		nodeManagerDock->setFeatures(QDockWidget::DockWidgetClosable
+									 | QDockWidget::DockWidgetMovable
+									 | QDockWidget::DockWidgetFloatable);
+		nodeManagerDock->hide(); // Initially hidden, can be shown later
+
 		// --- NodePropertyEditor (QDockWidget) ---
 		// Step 4: Create node property editor (作为真正的 QDockWidget)
 		// 确保 propertyEditor 是 MainWindow 的成员变量
-		propertyEditor = new NodePropertyEditor(tr("Node Properties Editor"), this);
+		propertyEditor = new NodePropertyEditor(this);				  // 只传递父对象
+		propertyEditor->setWindowTitle(tr("Node Properties Editor")); // 额外设置窗口标题
 		// 允许它浮动和移动，并指定它可以停靠的区域（可以更具体，这里设置为全部）
 		propertyEditor->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea
 										| Qt::BottomDockWidgetArea | Qt::TopDockWidgetArea);
@@ -1427,54 +1453,32 @@ void MainWindow::replaceWithMyCanvas()
 			Q_EMIT nodeManager->add_item(modelName, modelName);
 		}
 
-		// --- 组合左侧 DockWidgets ---
-		// Step 7: 将 controlPanel 和 nodeManagerGroupBox 放入一个 QDockWidget
-		// 确保 leftMainDock 是 MainWindow 的成员变量
-		leftMainDock				 = new QDockWidget("Control & Nodes", this);
-		QWidget*	 leftMainContent = new QWidget(leftMainDock);
-		QVBoxLayout* leftMainLayout	 = new QVBoxLayout(leftMainContent);
-		leftMainLayout->setSpacing(8);
-		leftMainLayout->setContentsMargins(5, 5, 5, 5);
-		leftMainLayout->addWidget(controlPanel);
-		leftMainLayout->addWidget(nodeManagerGroupBox);
-		leftMainDock->setWidget(leftMainContent);
-		leftMainDock->setObjectName("LeftMainPanel"); // 用于保存/恢复状态
-		leftMainDock->setAllowedAreas(Qt::LeftDockWidgetArea
-									  | Qt::RightDockWidgetArea); // 允许它停靠的区域
-		leftMainDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable
-								  | QDockWidget::DockWidgetFloatable);
-
 		// --- 布局 DockWidgets ---
-		// Step 8: 核心修改在这里！
-		// 先添加左侧主面板到左侧区域
-		addDockWidget(Qt::LeftDockWidgetArea, leftMainDock);
+		// Step 7: 添加并分割 DockWidgets
+		// 首先，将所有 DockWidgets 添加到左侧区域
+		addDockWidget(Qt::LeftDockWidgetArea, controlPanelDock);
+		addDockWidget(Qt::LeftDockWidgetArea, nodeManagerDock);
+		addDockWidget(Qt::LeftDockWidgetArea, propertyEditor);
 
-		// 然后，直接将 NodePropertyEditor 停靠在 leftMainDock 的下方
-		// 这一步会创建 leftMainDock 和 propertyEditor 之间的垂直分割
-		// 并且 propertyEditor 会占据下方区域，没有额外的可见占位符
-		addDockWidget(Qt::LeftDockWidgetArea, propertyEditor);		 // 先添加到同一个区域
-		splitDockWidget(leftMainDock, propertyEditor, Qt::Vertical); // 然后进行分割
+		// 然后，进行垂直分割，形成上下排列的布局
+		// 1. 将 controlPanelDock 和 nodeManagerDock 垂直分割
+		splitDockWidget(controlPanelDock, nodeManagerDock, Qt::Vertical);
+		// 2. 将 nodeManagerDock 和 propertyEditor 垂直分割
+		splitDockWidget(nodeManagerDock, propertyEditor, Qt::Vertical);
 
-		propertyEditor->show(); // 确保属性编辑器在初始化后是可见的
+		// 确保所有新的 DockWidgets 默认是可见的
+		controlPanelDock->show();
+		nodeManagerDock->show();
+		propertyEditor->show();
 
 		// --- 设置中央部件 ---
-		// Step 9: 使用 QSplitter 组合主布局
-		QSplitter* mainSplitter = new QSplitter(Qt::Horizontal);
-		// myCanvas 是主画布，作为 QSplitter 的一部分
-		mainSplitter->addWidget(myCanvas);
-		// myCanvas 应该占据大部分空间，可以设置拉伸因子
-		mainSplitter->setStretchFactor(0, 1);
-
-		// 将 QSplitter 设置为中央部件
-		QWidget*	 centralWidgetContainer = new QWidget(this);
-		QVBoxLayout* mainLayout				= new QVBoxLayout(centralWidgetContainer);
-		mainLayout->setContentsMargins(0, 0, 0, 0);
-		mainLayout->addWidget(mainSplitter);
-		setCentralWidget(centralWidgetContainer);
+		// Step 8: 使用 QSplitter 组合主布局 (不再需要 QSplitter 作为中央部件的父容器)
+		// myCanvas 现在直接作为中心部件
+		setCentralWidget(myCanvas);
 
 		// --- 清理旧的 DockWidgets ---
-		// Step 11: Remove old ControlPanel (if exists)
-		if(_controlPanel) {
+		// Step 9: Remove old ControlPanel (if exists)
+		if(_controlPanel) { // Assuming _controlPanel refers to the old combined panel
 			removeDockWidget(_controlPanel);
 			delete _controlPanel;
 			_controlPanel = nullptr;
@@ -1491,20 +1495,26 @@ void MainWindow::replaceWithMyCanvas()
 		}
 	}
 
-	// --- 在 MainWindow.cpp 中实现恢复位置的槽函数 ---
-	void MainWindow::restorePropertyEditorPosition()
+	void MainWindow::restoreDockWidgetPositions()
 	{
-		// 确保所有相关的 DockWidget 都已初始化
-		if(propertyEditor && leftMainDock) { // 注意这里是 leftMainDock，而不是 placeholderDock
-			// 先确保 propertyEditor 被 QMainWindow 管理（如果它当前是浮动的）
-			// addDockWidget 会将其从浮动状态拉回，如果它已经是停靠状态则无影响
-			// 选择一个允许的停靠区域，比如左侧或右侧，这不重要，因为它会被 splitDockWidget 覆盖
-			addDockWidget(Qt::LeftDockWidgetArea, propertyEditor); // 或 Qt::RightDockWidgetArea
+		// You can set default sizes/proportions if you want a specific initial layout
+		// For example, if you want them to be roughly equal height initially:
+		setDockNestingEnabled(true); // Ensure nesting is enabled for splitDockWidget to work
 
-			// 然后将其停靠到 leftMainDock 的下方，强制其回到预设位置
-			splitDockWidget(leftMainDock, propertyEditor, Qt::Vertical);
-			propertyEditor->show(); // 确保显示
-			qDebug() << "NodePropertyEditor restored to fixed position.";
-		}
+		// Add them first to ensure they are managed by QMainWindow
+		addDockWidget(Qt::LeftDockWidgetArea, controlPanelDock);
+		addDockWidget(Qt::LeftDockWidgetArea, nodeManagerDock);
+		addDockWidget(Qt::LeftDockWidgetArea, propertyEditor);
+
+		// Apply the splits
+		splitDockWidget(controlPanelDock, nodeManagerDock, Qt::Vertical);
+		splitDockWidget(nodeManagerDock, propertyEditor, Qt::Vertical);
+
+		// Ensure they are visible
+		controlPanelDock->show();
+		nodeManagerDock->show();
+		propertyEditor->show();
+
+		qDebug() << "All DockWidgets restored to default split positions.";
 	}
-} // namespace GUI
+}// namespace GUI
