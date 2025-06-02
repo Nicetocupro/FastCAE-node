@@ -431,75 +431,71 @@ QJsonObject BaseNodeDelegateModel::save() const
 
 void BaseNodeDelegateModel::load(QJsonObject const& p)
 {
-    NodeDelegateModel::load(p);
+	NodeDelegateModel::load(p);
 
-    // Load the caption
-    if (p.contains("caption") && p["caption"].isString())
-    {
-        _nodeCaption = p["caption"].toString();
-    }
-    else
-    {
-        // Fallback: if no caption found, use default caption
-        _nodeCaption = "New Node";
-    }
+	// Load the caption
+	if(p.contains("caption") && p["caption"].isString()) {
+		_nodeCaption = p["caption"].toString();
+	} else {
+		// Fallback: if no caption found, use default caption
+		_nodeCaption = "New Node";
+	}
 
-    // IMPORTANT: Assumes _inputData and _outputData vectors have ALREADY been sized
-    // correctly based on the node type's static port definitions (in the constructor)
-    // OR correctly sized by a derived class (like DynamicPortsNodeModel) AFTER loading
-    // the dynamic port definitions.
+	// IMPORTANT: Assumes _inputData and _outputData vectors have ALREADY been sized
+	// correctly based on the node type's static port definitions (in the constructor)
+	// OR correctly sized by a derived class (like DynamicPortsNodeModel) AFTER loading
+	// the dynamic port definitions.
 
-    // Load input data values
-    // Only attempt to load inputData if 'inputDataSaved' flag is true and the array exists
-    if (p.contains("inputDataSaved") && p["inputDataSaved"].toBool() && p.contains("inputData") && p["inputData"].isArray())
-    {
-        QJsonArray inputDataArray = p["inputData"].toArray();
-        int dataToLoadCount = std::min(inputDataArray.size(), (int)_inputData.size());
+	// Load input data values
+	// Only attempt to load inputData if 'inputDataSaved' flag is true and the array exists
+	if(p.contains("inputDataSaved") && p["inputDataSaved"].toBool() && p.contains("inputData")
+	   && p["inputData"].isArray()) {
+		QJsonArray inputDataArray  = p["inputData"].toArray();
+		int		   dataToLoadCount = std::min(inputDataArray.size(), (int)_inputData.size());
 
-        for (int i = 0; i < dataToLoadCount; ++i)
-        {
-            // Only load if the JSON value is not Null.
-            // If it's Null, _inputData[i] remains as initialized (e.g., default values or nullptr).
-            if (!inputDataArray[i].isNull())
-            {
-                _inputData[i] = loadNodeData(inputDataArray[i]);
-            }
-        }
-        qDebug() << "BaseNodeDelegateModel::load: Input data processed.";
-    }
-    else
-    {
-        qDebug() << "BaseNodeDelegateModel::load: 'inputDataSaved' is false or 'inputData' array not found/invalid in JSON. Inputs will remain as initialized.";
-    }
+		for(int i = 0; i < dataToLoadCount; ++i) {
+			// Only load if the JSON value is not Null.
+			// If it's Null, _inputData[i] remains as initialized (e.g., default values or nullptr).
+			if(!inputDataArray[i].isNull()) {
+				_inputData[i] = loadNodeData(inputDataArray[i]);
+			}
+		}
+		qDebug() << "BaseNodeDelegateModel::load: Input data processed.";
+	} else {
+		qDebug() << "BaseNodeDelegateModel::load: 'inputDataSaved' is false or 'inputData' array "
+					"not found/invalid in JSON. Inputs will remain as initialized.";
+	}
 
-    // Load output data values
-    // Only attempt to load outputData if 'outputDataSaved' flag is true and the array exists
-    if (p.contains("outputDataSaved") && p["outputDataSaved"].toBool() && p.contains("outputData") && p["outputData"].isArray())
-    {
-        QJsonArray outputDataArray = p["outputData"].toArray();
-        int dataToLoadCount = std::min(outputDataArray.size(), (int)_outputData.size());
+	// Load output data values
+	// Only attempt to load outputData if 'outputDataSaved' flag is true and the array exists
+	if(p.contains("outputDataSaved") && p["outputDataSaved"].toBool() && p.contains("outputData")
+	   && p["outputData"].isArray()) {
+		QJsonArray outputDataArray = p["outputData"].toArray();
+		int		   dataToLoadCount = std::min(outputDataArray.size(), (int)_outputData.size());
 
-        for (int i = 0; i < dataToLoadCount; ++i)
-        {
-            // Only load if the JSON value is not Null.
-            // If it's Null, _outputData[i] remains as initialized (e.g., default values or nullptr).
-            if (!outputDataArray[i].isNull())
-            {
-                _outputData[i] = loadNodeData(outputDataArray[i]);
-            }
-        }
-        qDebug() << "BaseNodeDelegateModel::load: Output data processed.";
-    }
-    else
-    {
-        qDebug() << "BaseNodeDelegateModel::load: 'outputDataSaved' is false or 'outputData' array not found/invalid in JSON. Outputs will remain as initialized.";
-    }
+		for(int i = 0; i < dataToLoadCount; ++i) {
+			// Only load if the JSON value is not Null.
+			// If it's Null, _outputData[i] remains as initialized (e.g., default values or
+			// nullptr).
+			if(!outputDataArray[i].isNull()) {
+				_outputData[i] = loadNodeData(outputDataArray[i]);
+			}
+		}
+		qDebug() << "BaseNodeDelegateModel::load: Output data processed.";
+	} else {
+		qDebug() << "BaseNodeDelegateModel::load: 'outputDataSaved' is false or 'outputData' array "
+					"not found/invalid in JSON. Outputs will remain as initialized.";
+	}
 
-    // processInputs() is never automatically called by load().
-    // It is now the responsibility of the system or a derived class to explicitly call
-    // processInputs() after loading if recalculation is needed.
+	// processInputs() is never automatically called by load().
+	// It is now the responsibility of the system or a derived class to explicitly call
+	// processInputs() after loading if recalculation is needed.
 }
 
+void BaseNodeDelegateModel::onNodeDoubleClicked()
+{
+	Q_EMIT showNodePropertiesRequested(this);
+}
 
 void BaseNodeDelegateModel::onNodeContextMenu(QPointF const pos)
 {

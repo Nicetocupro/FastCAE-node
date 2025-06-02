@@ -28,6 +28,7 @@ private:
 	void setupSignalConnections();
 
 private slots:
+	void invokeNodeCreation(NodeId nodeId);
 	void showNodeProperties(BaseNodeDelegateModel* model);
 
 private:

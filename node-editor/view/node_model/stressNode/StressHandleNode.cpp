@@ -1,7 +1,7 @@
 #include "StressHandleNode.h"
 
 StressHandleNode::StressHandleNode()
-    : BaseNodeDelegateModel(), InspectableFeature(this)
+    : BaseNodeDelegateModel()
 {
     _nodeCaption = QStringLiteral("Stress Data Handler");
 

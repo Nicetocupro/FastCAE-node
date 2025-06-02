@@ -105,9 +105,7 @@ public Q_SLOTS:
      * @brief Called when the node's graphical object is double-clicked.
      * @note This is not automatically called by QtNodes. Requires external connection to BasicGraphicsScene::nodeDoubleClicked signal.
      */
-    virtual void onNodeDoubleClicked()
-    {
-    }
+    virtual void onNodeDoubleClicked();
 
     /**
      * @brief Called when the mouse hovers over the node's graphical object.

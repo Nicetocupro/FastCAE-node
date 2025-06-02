@@ -77,59 +77,70 @@ void CanvasModel::setupSignalConnections()
 {
 	// 1. 连接 nodeClicked 信号
 	connect(scene, &QtNodes::BasicGraphicsScene::nodeClicked, this, [this](QtNodes::NodeId nodeId) {
-		qDebug() << "nodeClicked";
-		BaseNodeDelegateModel* statefulModel =
+		BaseNodeDelegateModel* nodeModel =
 			dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
-		if(statefulModel) {
-			statefulModel->onNodeClicked();
+		if (nodeModel) {
+			nodeModel->onNodeClicked();
 		}
 	});
 
 	// 2. 连接 nodeDoubleClicked 信号
 	connect(scene, &QtNodes::BasicGraphicsScene::nodeDoubleClicked, this,
 			[this](QtNodes::NodeId nodeId) {
-				qDebug() << "nodeDoubleClicked";
-				BaseNodeDelegateModel* statefulModel =
+				BaseNodeDelegateModel* nodeModel =
 					dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
-				if(statefulModel) {
-					statefulModel->onNodeDoubleClicked();
+				if (nodeModel) {
+					nodeModel->onNodeDoubleClicked();
 				}
 			});
 
 	// 3. 连接 nodeHovered 信号
 	connect(scene, &QtNodes::BasicGraphicsScene::nodeHovered, this,
 			[this](QtNodes::NodeId nodeId, const QPoint& screenPos) {
-				qDebug() << "nodeHovered";
-				BaseNodeDelegateModel* statefulModel =
+				BaseNodeDelegateModel* nodeModel =
 					dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
-				if(statefulModel) {
-					statefulModel->onNodeHovered(screenPos);
+				if (nodeModel) {
+					nodeModel->onNodeHovered(screenPos);
 				}
 			});
 
 	// 4. 连接 nodeHoverLeft 信号
 	connect(scene, &QtNodes::BasicGraphicsScene::nodeHoverLeft, this,
 			[this](QtNodes::NodeId nodeId) {
-				qDebug() << "nodeHoverLeft";
-				BaseNodeDelegateModel* statefulModel =
+				BaseNodeDelegateModel* nodeModel =
 					dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
-				if(statefulModel) {
-					statefulModel->onNodeHoverLeft();
+				if (nodeModel) {
+					nodeModel->onNodeHoverLeft();
 				}
 			});
 
 	// 5. 连接 nodeContextMenu 信号
 	connect(scene, &QtNodes::BasicGraphicsScene::nodeContextMenu, this,
 			[this](QtNodes::NodeId nodeId, const QPointF& screenPos) {
-				BaseNodeDelegateModel* statefulModel =
+				BaseNodeDelegateModel* nodeModel =
 					dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
 
-				if(statefulModel) {
-					connect(statefulModel, &BaseNodeDelegateModel::showNodePropertiesRequested, this,
-						&CanvasModel::showNodeProperties, Qt::UniqueConnection);
-					statefulModel->onNodeContextMenu(screenPos);
+				if(nodeModel) {
+					// connect(nodeModel, &BaseNodeDelegateModel::showNodePropertiesRequested,
+					// this, 	&CanvasModel::showNodeProperties, Qt::UniqueConnection);
+					nodeModel->onNodeContextMenu(screenPos);
 				}
 			});
+
+	// invoke
+	connect(dataFlowGraphModel, &QtNodes::AbstractGraphModel::nodeCreated,
+		this, &CanvasModel::invokeNodeCreation);
+}
+
+void CanvasModel::invokeNodeCreation(NodeId nodeId)
+{
+	BaseNodeDelegateModel* nodeModel =
+					dataFlowGraphModel->delegateModel<BaseNodeDelegateModel>(nodeId);
+
+	if (nodeModel) {
+		connect(nodeModel, &BaseNodeDelegateModel::showNodePropertiesRequested,
+				this, &CanvasModel::showNodeProperties);
+	}
 }
 
 void CanvasModel::showNodeProperties(BaseNodeDelegateModel* model)

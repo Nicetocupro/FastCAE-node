@@ -6,14 +6,13 @@
 
 #include "include/StressModule/WeldStressModule.h"
 #include "include/StressModule/WeldStress/IStressDataManager.h"
-#include "view/feature/InspectableFeature.h"
 
 /**
  * @brief Node for processing stress data file paths.
  * It takes VectorStringData as input, uses IStressDataManager to import,
  * and outputs StressDataManagerData.
  */
-class StressHandleNode : public BaseNodeDelegateModel, public InspectableFeature
+class StressHandleNode : public BaseNodeDelegateModel
 {
 	NODE_MODEL_NAME("Stress Data Handler")
 
@@ -22,10 +21,5 @@ public:
 	~StressHandleNode() override = default;
 
 	void processInputs() override;
-
-	void onNodeDoubleClicked() override
-	{
-		showNodeInfoDialog();
-	}
 };
 REGISTER_NODE_MODEL(StressHandleNode, "stress")

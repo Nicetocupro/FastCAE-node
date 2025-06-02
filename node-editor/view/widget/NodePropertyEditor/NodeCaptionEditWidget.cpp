@@ -44,7 +44,7 @@ NodeCaptionEditWidget::NodeCaptionEditWidget(QWidget *parent)
     mainLayout->addLayout(headerLayout);
 
     QFormLayout *formLayout = new QFormLayout();
-    m_captionLabel = new QLabel(tr("Current Caption:"));
+    m_captionLabel = new QLabel(tr("Caption:"));
     m_captionLineEdit = new QLineEdit();
     connect(m_captionLineEdit, &QLineEdit::editingFinished, this, &NodeCaptionEditWidget::onCaptionEditingFinished);
 
