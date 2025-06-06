@@ -4,7 +4,7 @@
 #include <qvalidator.h>
 #include <qjsonvalue.h>
 
-#include "numberdata.h"
+#include "../numberdata.h"
 
 InputNode::InputNode()
 	: _lineEdit{ nullptr }

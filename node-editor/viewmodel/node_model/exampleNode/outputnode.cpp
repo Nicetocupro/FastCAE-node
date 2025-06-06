@@ -2,7 +2,7 @@
 
 #include <qlabel.h>
 
-#include "numberdata.h"
+#include "../numberdata.h"
 
 OutputNode::OutputNode()
 	: _label{ nullptr }

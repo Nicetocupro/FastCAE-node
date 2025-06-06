@@ -1,6 +1,6 @@
 #include "EditableFeature.h"
 #include "view/dialog/NodePortEditorDialog.h"
-#include "view/node/DynamicPortsNodeModel.h"
+#include "viewmodel/node/DynamicPortsNodeModel.h"
 
 #include <QDebug>
 #include <QWidget>

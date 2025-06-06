@@ -1,9 +1,9 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/type/FloatData.hpp"
-#include "view/type/IntData.hpp"
-#include "view/type/StringData.hpp"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "model/FloatData.hpp"
+#include "model/IntData.hpp"
+#include "model/StringData.hpp"
 
 class exampleNode1 : public BaseNodeDelegateModel
 {

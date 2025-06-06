@@ -1,9 +1,9 @@
 #include "NodeInfoDialog.h"
 
 #include "InputValueDialog.h"
-#include "view/registry/DataTypeRegistry.h"
-#include "view/type/CustomNodeData.h"
-#include "view/node/InspectableNodeModel.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
+#include "model/CustomNodeData.h"
+#include "viewmodel/node/InspectableNodeModel.h"
 #include <QtWidgets>
 
 // Define column indices for clarity

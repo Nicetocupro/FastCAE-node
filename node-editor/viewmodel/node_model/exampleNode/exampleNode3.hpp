@@ -1,10 +1,10 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 #include "view/feature/ImageDisplayFeature.h"
-#include "view/type/FloatData.hpp"
-#include "view/type/IntData.hpp"
-#include "view/type/StringData.hpp"
+#include "model/FloatData.hpp"
+#include "model/IntData.hpp"
+#include "model/StringData.hpp"
 
 class exampleNode3 : public BaseNodeDelegateModel, ImageDisplayFeature
 {

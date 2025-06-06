@@ -1,10 +1,10 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/node/InspectableNodeModel.h"
-#include "view/type/FloatData.hpp"
-#include "view/type/IntData.hpp"
-#include "view/type/StringData.hpp"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/InspectableNodeModel.h"
+#include "model/FloatData.hpp"
+#include "model/IntData.hpp"
+#include "model/StringData.hpp"
 
 class exampleNode4 : public InspectableNodeModel
 {

@@ -2,7 +2,7 @@
 
 #include <QtCore/QObject>
 #include <QtWidgets/QLabel>
-#include "view/registry/NodeModelRegistration.h"
+#include "viewmodel/registry/NodeModelRegistration.h"
 
 // Forward declaration is sufficient here if PixmapData isn't used
 // #include "PixmapData.hpp" 

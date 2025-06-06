@@ -6,8 +6,8 @@
 #include <memory>
 #include <QMenu>
 
-#include "view/registry/DataTypeRegistry.h"
-#include "view/registry/NodeModelRegistration.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/NodeModelRegistration.h"
 
 class NodePropertyEditor;
 using QtNodes::ConnectionId;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/registry/DataTypesRegistration.h"
+#include "viewmodel/registry/DataTypesRegistration.h"
 #include <QtNodes/NodeData>
 #include <QString>
 #include <QVariant>

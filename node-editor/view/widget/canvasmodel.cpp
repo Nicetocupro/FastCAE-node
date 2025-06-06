@@ -1,21 +1,21 @@
 #include "canvasmodel.h"
 
-#include "view/registry/DataTypeRegistry.h"
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 #include <QtNodes/DataFlowGraphModel>
 #include <qevent.h>
 #include <qmimedata.h>
 
-#include "view/node_model/exampleNode1.hpp"
-#include "view/node_model/exampleNode2.hpp"
-#include "view/node_model/exampleNode3.hpp"
-#include "view/node_model/exampleNode4.hpp"
-#include "view/node_model/exampleNode5.hpp"
-#include "view/node_model/exampleNode6.hpp"
-#include "view/node_model/DraggableDataNodeModel.hpp"
-#include "view/node_model/DroppableDataNodeModel.hpp"
-#include "view/node_model/FileDroppableNodeModel.hpp"
-#include "view/node_model/StressInputNodeModel.hpp"
+#include "viewmodel/node_model/exampleNode/exampleNode1.hpp"
+#include "viewmodel/node_model/exampleNode/exampleNode2.hpp"
+#include "viewmodel/node_model/exampleNode/exampleNode3.hpp"
+#include "viewmodel/node_model/exampleNode/exampleNode4.hpp"
+#include "viewmodel/node_model/exampleNode/exampleNode5.hpp"
+#include "viewmodel/node_model/exampleNode/exampleNode6.hpp"
+#include "viewmodel/node_model/exampleNode/DraggableDataNodeModel.hpp"
+#include "viewmodel/node_model/exampleNode/DroppableDataNodeModel.hpp"
+#include "viewmodel/node_model/exampleNode/FileDroppableNodeModel.hpp"
+#include "viewmodel/node_model/exampleNode/StressInputNodeModel.hpp"
 #include "NodePropertyEditor/NodePropertyEditor.h"
 
 // static std::shared_ptr<NodeDelegateModelRegistry> registerDataModels()

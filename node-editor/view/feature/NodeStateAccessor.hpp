@@ -2,7 +2,7 @@
 
 #include <vector>
 #include <memory>
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 
 /**
  * @brief A utility class for accessing and modifying the protected state

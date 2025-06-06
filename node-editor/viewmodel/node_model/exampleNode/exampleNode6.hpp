@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 #include <QtCore/QRandomGenerator>
 #include <QtWidgets/QPushButton>
 #include <QtWidgets/QWidget>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 #include <QtCore/QDebug>
 
 class exampleNode5 : public BaseNodeDelegateModel

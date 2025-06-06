@@ -4,7 +4,7 @@
 #include <QVBoxLayout>
 #include <QDebug>
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 #include "FileDroppableLabel.h"
 
 class FileDroppableNodeWidget : public QWidget

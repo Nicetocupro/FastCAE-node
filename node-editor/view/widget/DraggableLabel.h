@@ -9,10 +9,10 @@
 #include <QString>        // Explicit include for QString
 #include <QByteArray>     // Explicit include for QByteArray
 
-#include "view/type/MimeTypes.h"
+#include "model/MimeTypes.h"
 #include "view/feature/NodeStateAccessor.hpp"
-#include "view/type/CustomNodeData.h"
-#include "view/node/BaseNodeDelegateModel.h"
+#include "model/CustomNodeData.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 
 class DraggableLabel : public QLabel
 {

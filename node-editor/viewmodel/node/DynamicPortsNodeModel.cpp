@@ -1,5 +1,5 @@
 #include "DynamicPortsNodeModel.h"
-#include "view/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
 
 #include <QtCore/QJsonArray>
 #include <QDebug>

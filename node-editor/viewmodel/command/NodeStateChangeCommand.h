@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 
 class NodeStateChangeCommand : public QUndoCommand
 {

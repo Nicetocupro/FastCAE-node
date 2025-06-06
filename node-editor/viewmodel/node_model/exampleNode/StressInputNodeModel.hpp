@@ -1,9 +1,9 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 #include "view/feature/NodeDropTargetFeature.h"
-#include "view/type/VectorStringData.hpp"
-#include "view/type/StressDataManagerData.hpp"
+#include "model/VectorStringData.hpp"
+#include "model/StressDataManagerData.hpp"
 #include "view/utils/FileSystemUtils.h"
 
 #include "include/StressModule/WeldStressModule.h"

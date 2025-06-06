@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/node/DynamicPortsNodeModel.h"
+#include "viewmodel/node/DynamicPortsNodeModel.h"
 #include "view/feature/EditableFeature.h"
 #include <memory>
 

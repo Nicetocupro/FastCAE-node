@@ -1,6 +1,6 @@
 #include "operationnode.h"
 
-#include "numberdata.h"
+#include "../numberdata.h"
 
 OperationNode::OperationNode()
 	: m_compute_type((int)1)

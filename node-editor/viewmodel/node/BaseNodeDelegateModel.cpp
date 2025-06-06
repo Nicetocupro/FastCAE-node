@@ -5,8 +5,8 @@
 #include <QDebug>
 #include <QMenu>
 
-#include "view/command/NodeStateChangeCommand.h"
-#include "view/type/CustomNodeData.h"
+#include "viewmodel/command/NodeStateChangeCommand.h"
+#include "model/CustomNodeData.h"
 
 #include "view/widget/NodePropertyEditor/NodePropertyEditor.h"
 

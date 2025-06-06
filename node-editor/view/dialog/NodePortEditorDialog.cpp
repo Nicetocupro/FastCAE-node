@@ -1,7 +1,7 @@
 #include "NodePortEditorDialog.h"
 
-#include "view/node/DynamicPortsNodeModel.h"
-#include "view/type/CustomNodeData.h"
+#include "viewmodel/node/DynamicPortsNodeModel.h"
+#include "model/CustomNodeData.h"
 #include <QtNodes/Definitions>
 
 #include <QtWidgets>

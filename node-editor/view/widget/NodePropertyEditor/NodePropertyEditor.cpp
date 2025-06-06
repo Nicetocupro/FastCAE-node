@@ -4,8 +4,8 @@
 
 #include "NodeDataEditWidget.h"
 #include "NodeCaptionEditWidget.h"
-#include "view/registry/DataTypeRegistry.h"
-#include "view/type/CustomNodeData.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
+#include "model/CustomNodeData.h"
 #include "view/feature/NodeStateAccessor.hpp"
 
 NodePropertyEditor::NodePropertyEditor(QWidget *parent)

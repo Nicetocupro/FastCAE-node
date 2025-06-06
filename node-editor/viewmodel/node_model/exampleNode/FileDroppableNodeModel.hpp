@@ -1,11 +1,11 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 
 // Include the data types for the input ports
-#include "view/type/StringData.hpp"
-#include "view/type/IntData.hpp"
-#include "view/type/FloatData.hpp"
+#include "model/StringData.hpp"
+#include "model/IntData.hpp"
+#include "model/FloatData.hpp"
 #include "view/widget/FileDroppableNodeWidget.h"
 
 class FileDroppableNodeModel : public BaseNodeDelegateModel

@@ -7,7 +7,7 @@
 #include <QToolButton>
 #include <QVariant>
 
-#include "view/node/BaseNodeDelegateModel.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
 
 class NodeDataEditWidget : public QWidget {
 	Q_OBJECT

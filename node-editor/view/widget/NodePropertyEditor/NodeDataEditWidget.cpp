@@ -9,9 +9,9 @@
 #include <QStyle>
 #include <QApplication>
 
-#include "view/type/CustomNodeData.h"
+#include "model/CustomNodeData.h"
 #include "view/dialog/InputValueDialog.h"
-#include "view/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
 #include "view/feature/NodeStateAccessor.hpp"
 
 NodeDataEditWidget::NodeDataEditWidget(QWidget *parent)

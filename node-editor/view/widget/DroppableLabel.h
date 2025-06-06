@@ -11,11 +11,11 @@
 #include <QString>
 #include <QByteArray>
 
-#include "view/registry/DataTypeRegistry.h"
-#include "view/type/MimeTypes.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
+#include "model/MimeTypes.h"
 #include "view/feature/NodeStateAccessor.hpp"
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/type/CustomNodeData.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "model/CustomNodeData.h"
 
 class DroppableLabel : public QLabel
 {

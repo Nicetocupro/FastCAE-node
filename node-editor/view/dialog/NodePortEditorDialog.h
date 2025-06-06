@@ -1,7 +1,7 @@
 #pragma once
 
 #include "view/feature/NodeStateAccessor.hpp"
-#include "view/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
 #include <QDialog>
 
 

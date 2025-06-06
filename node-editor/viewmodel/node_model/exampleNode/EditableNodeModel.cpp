@@ -1,5 +1,5 @@
 #include "EditableNodeModel.h"
-#include "view/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
 
 #include <QDebug>
 

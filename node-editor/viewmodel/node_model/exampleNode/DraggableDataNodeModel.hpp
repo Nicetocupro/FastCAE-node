@@ -1,10 +1,10 @@
 #pragma once
 
 #include "view/feature/InspectableFeature.h"
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/type/IntData.hpp"
-#include "view/type/FloatData.hpp"
-#include "view/type/StringData.hpp"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "model/IntData.hpp"
+#include "model/FloatData.hpp"
+#include "model/StringData.hpp"
 #include "view/widget/DraggableNodeWidget.h"
 
 class DraggableDataNodeModel : public BaseNodeDelegateModel, InspectableFeature

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/type/VectorStringData.hpp"
-#include "view/type/StressDataManagerData.hpp"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "model/VectorStringData.hpp"
+#include "model/StressDataManagerData.hpp"
 
 #include "include/StressModule/WeldStressModule.h"
 #include "include/StressModule/WeldStress/IStressDataManager.h"

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/type/StressDataManagerData.hpp"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "model/StressDataManagerData.hpp"
 
 /**
  * @brief Node for receiving processed stress data.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
 
 /**
  * @brief (C++17+) Macro to register a NodeData type with the singleton DataTypeRegistry.

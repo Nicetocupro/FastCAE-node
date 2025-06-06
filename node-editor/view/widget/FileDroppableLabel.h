@@ -14,10 +14,10 @@
 #include <QString>
 
 // Project-specific includes - Ensure these paths are correct
-#include "view/registry/DataTypeRegistry.h"
+#include "viewmodel/registry/DataTypeRegistry.h"
 #include "view/feature/NodeStateAccessor.hpp"
-#include "view/node/BaseNodeDelegateModel.h"
-#include "view/type/CustomNodeData.h"
+#include "viewmodel/node/BaseNodeDelegateModel.h"
+#include "model/CustomNodeData.h"
 
 class FileDroppableLabel : public QLabel
 {
