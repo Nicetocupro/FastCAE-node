@@ -8,25 +8,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 # 收集源文件
-set(DIRS view)
-foreach(DIR ${DIRS})
-    file(GLOB_RECURSE DIR_SOURCES "${DIR}/*.cpp" "${DIR}/*.h" "${DIR}/*.hpp")
-    list(APPEND NODEEDITOR_SOURCES ${DIR_SOURCES})
-#    file(GLOB_RECURSE DIR_LIBS "${DIR}/*.lib")
-#    list(APPEND NODEEDITOR_LIBS ${DIR_LIBS})
-#    file(GLOB_RECURSE DIR_DLLS "${DIR}/*.dll")
-#    list(APPEND NODEEDITOR_DLLS ${DIR_DLLS})
-endforeach()
-set(DIRS viewmodel)
-foreach(DIR ${DIRS})
-    file(GLOB_RECURSE DIR_SOURCES "${DIR}/*.cpp" "${DIR}/*.h" "${DIR}/*.hpp")
-    list(APPEND NODEEDITOR_SOURCES ${DIR_SOURCES})
-#    file(GLOB_RECURSE DIR_LIBS "${DIR}/*.lib")
-#    list(APPEND NODEEDITOR_LIBS ${DIR_LIBS})
-#    file(GLOB_RECURSE DIR_DLLS "${DIR}/*.dll")
-#    list(APPEND NODEEDITOR_DLLS ${DIR_DLLS})
-endforeach()
-set(DIRS model)
+set(DIRS view viewmodel model)
 foreach(DIR ${DIRS})
     file(GLOB_RECURSE DIR_SOURCES "${DIR}/*.cpp" "${DIR}/*.h" "${DIR}/*.hpp")
     list(APPEND NODEEDITOR_SOURCES ${DIR_SOURCES})
@@ -37,7 +19,7 @@ foreach(DIR ${DIRS})
 endforeach()
 
 # 收集库文件
-set(LIB_DIRS lib-debug)
+set(LIB_DIRS lib-debug  QtNodes/lib-debug)
 foreach(DIR ${LIB_DIRS})
     file(GLOB_RECURSE DIR_LIBS "${DIR}/*.lib")
     list(APPEND NODEEDITOR_LIBS ${DIR_LIBS})
@@ -83,16 +65,10 @@ target_include_directories(NodeEditor
 target_link_libraries(NodeEditor PRIVATE
         Qt5::Core Qt5::Widgets Qt5::Gui
         ${NODEEDITOR_LIBS}
-        ${QTNODES_LIB_DIR}/lib-$<LOWER_CASE:$<CONFIG>>/QtNodes.lib
 )
 
 # 复制 DLL 到输出目录
 if(MSVC)
-    add_custom_command(TARGET NodeEditor POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${QTNODES_LIB_DIR}/lib-$<LOWER_CASE:$<CONFIG>>/QtNodes.dll"
-            "$<TARGET_FILE_DIR:NodeEditor>"
-    )
     foreach(DLL_FILE ${NODEEDITOR_DLLS})
         add_custom_command(TARGET NodeEditor POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
