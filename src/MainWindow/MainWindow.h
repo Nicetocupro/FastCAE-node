@@ -36,6 +36,7 @@
 #include "SARibbonBar/SARibbonActionsManager.h"
 #include "SARibbonBar/SARibbonCustomizeWidget.h"
 
+
 class XToolManger;
 class QTreeWidgetItem;
 class QSignalMapper;
@@ -50,6 +51,7 @@ class SARibbonCategory;
 // ribbon customize
 class SARibbonActionsManager;
 class NodePropertyEditor;
+class CanvasModel;
 
 namespace Ui {
 	class MainWindow;
@@ -530,6 +532,7 @@ namespace GUI {
         NodePropertyEditor*		   propertyEditor{};   // 存储 NodePropertyEditor 实例
 		QDockWidget*			   controlPanelDock{}; // 新增：存储控制面板的 DockWidget 实例
 		QDockWidget*			   nodeManagerDock{};  // 新增：存储节点管理模块的 DockWidget 实例
+		CanvasModel*			   _canvasModel{};	   // 添加CanvasModel的成员变量
 
 		void					   replaceWithMyCanvas();
 	public slots:

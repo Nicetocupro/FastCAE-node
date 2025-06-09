@@ -38,7 +38,7 @@ namespace Ui {
 			actionOpen->setIcon(icon1);
 			actionSave = new QAction(MainWindow);
 			actionSave->setObjectName(QString::fromUtf8("actionSave"));
-			actionSave->setEnabled(false);
+			actionSave->setEnabled(true);
 			QIcon icon2;
 			icon2.addFile(QString::fromUtf8(":/QUI/icon/save.png"), QSize(), QIcon::Normal,
 						  QIcon::Off);

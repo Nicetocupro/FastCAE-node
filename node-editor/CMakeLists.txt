@@ -6,6 +6,8 @@ find_package(Qt5 COMPONENTS Widgets Core Gui REQUIRED)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
+# 打印 MOC 调试信息
+set(CMAKE_VERBOSE_MAKEFILE ON) # 这会让构建过程输出更多信息
 
 # 收集源文件
 set(DIRS view viewmodel model)

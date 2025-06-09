@@ -542,7 +542,7 @@ namespace GUI {
 		ModelData::ModelDataSingleton* modelData = ModelData::ModelDataSingleton::getinstance();
 
 		// 全部置灰
-		ui->actionSave->setEnabled(false);
+		ui->actionSave->setEnabled(true);
 		ui->actionSaveAs->setEnabled(false);
 		ui->actionSolve->setEnabled(false);
 		ui->actionViewXPlus->setEnabled(false);
