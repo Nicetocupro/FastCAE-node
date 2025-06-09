@@ -23,6 +23,9 @@ public:
 
     void addNode(const QPointF& pos, const QString& modelName);
 	std::shared_ptr<NodeDelegateModelRegistry> getInstance();
+    
+	void save();
+	void load();
 
 private:
 	void setupSignalConnections();

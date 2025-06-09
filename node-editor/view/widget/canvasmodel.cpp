@@ -69,6 +69,16 @@ void CanvasModel::addNode(const QPointF& pos, const QString& modelName)
     }
 }
 
+void CanvasModel::save()
+{
+    scene->save();
+}
+
+void CanvasModel::load()
+{
+    scene->load();
+}
+
 std::shared_ptr<NodeDelegateModelRegistry> CanvasModel::getInstance() {
 	return GlobalNodeModelRegistry::instance();
 }
