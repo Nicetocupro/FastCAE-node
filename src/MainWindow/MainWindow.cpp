@@ -91,12 +91,12 @@
 #include <qtabwidget.h>
 #include <QTimer>
 
-#include "view/widget/canvasmodel.h"
 #include "view/widget/allnodelist.h"
 #include "view/widget/nodeinfo.h"
 #include "view/widget/nodecanvas.h"
 #include "../../node-editor/view/widget/NodePropertyEditor/NodePropertyEditor.h"
-#include "view/widget/FileListTab.h"
+#include "view/widget/canvasmodel.h"
+#include "view/widget/fileView.h"
 
 namespace GUI {
 	MainWindow::MainWindow(bool useRibbon)
@@ -508,9 +508,10 @@ namespace GUI {
 		_signalHandler->on_actionNew();
 		//		emit updateActionStatesSig();
 	}
+
 	void MainWindow::on_actionOpen()
 	{
-		/*		emit sig_action_open();*/
+		// 如果你希望在打开新文件前提示用户保存当前画布，可以保留或修改这部分逻辑
 		QString md5 = _signalHandler->getMD5();
 		if(md5 != _MD5) {
 			QMessageBox::StandardButton but;
@@ -518,36 +519,34 @@ namespace GUI {
 				QMessageBox::warning(this, tr("Warning"), tr("Do you want to save current data ?"),
 									 QMessageBox::Yes | QMessageBox::No);
 			if(but == QMessageBox::Yes)
-				on_actionSave();
+				on_actionSave(); // 调用FastCAE的保存动作，这个在之前的修改中应该已经指向CanvasModel::save()了
 		}
-		//		_signalHandler->clearData();
-		QString dir		= Setting::BusAPI::instance()->getWorkingDir();
 
-		QString fillter = tr("Project file(*.diso);;Project file(*.xml)");
-#ifdef Q_OS_LINUX
-		fillter = tr("DISO file(*.diso);;XML file(*.xml)");
-#endif
-		QString title	 = tr("Open a project");
-		QString filePath = QFileDialog::getOpenFileName(this, title, dir, fillter);
-
-		if(filePath.isEmpty())
-			return;
-
-		//		_signalHandler->clearData();
-		//		_signalHandler->openProjectFile(filePath);
-
-		QString pycode = QString("MainWindow.openProjectFile(\"%1\")").arg(filePath);
-		qDebug() << pycode;
-		Py::PythonAgent::getInstance()->submit(pycode);
+		// 直接调用 CanvasModel 的 load 方法
+		// CanvasModel::load() 应该已经在其内部处理文件对话框和加载逻辑
+		if(_canvasModel) // 确保 _canvasModel 已经被正确初始化
+		{
+			_canvasModel->load();
+		} else {
+			qWarning() << "Error: _canvasModel is not initialized when trying to load.";
+			QMessageBox::critical(this, tr("Error"),
+								  tr("Canvas model is not available. Cannot load."));
+		}
 	}
 
 	void MainWindow::on_actionSave()
 	{
-		if(!_currentFile.isEmpty()) {
-			QString pycode = QString("MainWindow.saveProjectFile(\"%1\")").arg(_currentFile);
-			Py::PythonAgent::getInstance()->submit(pycode);
-		} else
-			on_actionSaveAs();
+		// 调用 CanvasModel 的 save 方法
+		// CanvasModel::save() 应该在其内部处理文件对话框（如果是第一次保存）
+		// 以及将画布数据序列化到文件的逻辑
+		if(_canvasModel) // 确保 _canvasModel 已经被正确初始化
+		{
+			_canvasModel->save();
+		} else {
+			qWarning() << "Error: _canvasModel is not initialized when trying to save.";
+			QMessageBox::critical(this, tr("Error"),
+								  tr("Canvas model is not available. Cannot save."));
+		}
 	}
 
 	void MainWindow::on_actionSaveAs()
@@ -1372,19 +1371,19 @@ namespace GUI {
 		}
 
 		// --- 左侧控制面板 ---
+		// --- 左侧控制面板 ---
 		// 创建控制面板容器
-		QWidget* controlPanelWidget =
-			new QWidget(this); // A dedicated widget for the control panel content
-		QVBoxLayout* controlLayout = new QVBoxLayout(controlPanelWidget);
+		QWidget*	 controlPanelWidget = new QWidget(this);
+		QVBoxLayout* controlLayout		= new QVBoxLayout(controlPanelWidget);
 		controlLayout->setContentsMargins(5, 5, 5, 5);
 
 		// 创建 Tab 页容器
 		QTabWidget* controlTabWidget = new QTabWidget(this);
 		controlTabWidget->setTabPosition(QTabWidget::North);
 
-		// 创建文件列表 Tab 页
-		FileListTab* fileListTab = new FileListTab(this);
-		controlTabWidget->addTab(fileListTab, tr("Control Panel"));
+		// 创建文件列表 Tab 页 - 现在使用新的 FileView
+		FileView* fileView = new FileView(this);				 // <<-- 重构后的行
+		controlTabWidget->addTab(fileView, tr("Control Panel")); // <<-- 重构后的行
 
 		// 添加到控制面板布局
 		controlLayout->addWidget(controlTabWidget);
@@ -1438,12 +1437,13 @@ namespace GUI {
 
 		// --- 中心画布 ---
 		// Step 5: Create center canvas
-		CanvasModel* model	  = new CanvasModel(this, propertyEditor);
-		NodeCanvas*	 myCanvas = new NodeCanvas(model, this);
+		_canvasModel = new CanvasModel(this, propertyEditor); // 这里将 model 改为 _canvasModel
+		NodeCanvas*	 myCanvas = new NodeCanvas(_canvasModel, this); // 使用 _canvasModel
+
 
 		// --- 注册节点列表 ---
 		// Step 6: Populate node list from registry
-		auto		 registry = model->getInstance();
+		auto		 registry = _canvasModel->getInstance();
 		qDebug() << "Registry instance created at:" << registry.get();
 		auto allModelNames = registry->registeredModelCreators();
 		qDebug() << "Registered model names (from registry):";
