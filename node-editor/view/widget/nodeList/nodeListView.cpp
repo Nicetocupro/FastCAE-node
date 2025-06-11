@@ -8,7 +8,7 @@
 #include "mvvm/viewmodel/viewmodelutils.h"
 
 #include <QListView>
-#include <QBoxLayout>
+#include <QLayout>
 
 namespace {
 const QString NodeMimeType = "application/x-nodeitem";
@@ -17,18 +17,18 @@ const QString NodeMimeType = "application/x-nodeitem";
 NodeListView::NodeListView(QWidget* parent)
     : QWidget(parent)
     , m_listView(new QListView)
-    , m_delegate(std::make_unique<ViewModelDelegate>())
+	, m_delegate(std::make_unique<ModelView::ViewModelDelegate>())
     , m_item(nullptr)
     , m_model(nullptr)
 {
-    auto layout = new QBoxLayout;
-    layout.addWidget(m_listView);
+	auto layout = new QVBoxLayout;
+	layout->addWidget(m_listView);
     setLayout(layout);
 }
 
 NodeListView::~NodeListView() = default;
 
-void NodeListView::setModel(SampleModel* model, ModelView::SessionItem* root_item = nullptr)
+void NodeListView::setModel(NodeModel* model, ModelView::SessionItem* root_item)
 {
     if (!model)
         return;
@@ -47,7 +47,12 @@ void NodeListView::setModel(SampleModel* model, ModelView::SessionItem* root_ite
     m_listView->setDragEnabled(true);
 }
 
-std::vector<SessionItem*> NodeListView::selected_items() const
+void NodeListView::onAdd(QString name, QString item)
 {
-    return Utils::ParentItemsFromIndex(m_listView->selectionModel()->selectedIndexes());
+	m_model->appendItem(m_item, name, item);
+}
+
+std::vector<ModelView::SessionItem*> NodeListView::selected_items() const
+{
+	return ModelView::Utils::ParentItemsFromIndex(m_listView->selectionModel()->selectedIndexes());
 }

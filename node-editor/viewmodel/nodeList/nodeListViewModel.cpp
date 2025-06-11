@@ -1,4 +1,4 @@
-#include "dragviewmodel.h"
+#include "nodeListViewModel.h"
 
 #include "mvvm/model/sessionitem.h"
 #include "mvvm/model/sessionmodel.h"
@@ -8,7 +8,6 @@
 #include <QByteArray>
 #include <QDataStream>
 #include <QMimeData>
-#include <algorithm>
 
 namespace {
 const QString NodeMimeType = "application/x-nodeitem";
@@ -29,13 +28,13 @@ Qt::ItemFlags NodeListViewModel::flags(const QModelIndex& index) const
 QMimeData* NodeListViewModel::mimeData(const QModelIndexList& index_list) const
 {
     auto mime_data = new QMimeData;
-    auto items = Utils::ParentItemsFromIndex(index_list);
+	auto items = ModelView::Utils::ParentItemsFromIndex(index_list);
 
     QStringList identifiers;
-    for (auto item : Utils::ParentItemsFromIndex(index_list))
+	for (auto item : ModelView::Utils::ParentItemsFromIndex(index_list))
         identifiers.append(QString::fromStdString(item->identifier()));
 
-    mime_data->setData(NodeMimeType, Utils::serialize(identifiers));
+	mime_data->setData(NodeMimeType, ModelView::Utils::serialize(identifiers));
     return mime_data;
 }
 

@@ -8,9 +8,9 @@ NodeModel::NodeModel()
 	registerItem<NodeListItem>();
 }
 
-void SampleModel::appendItem(ModelView::SessionItem* item, QString name, QString itenName)
+void NodeModel::appendItem(ModelView::SessionItem* item, QString name, QString itenName)
 {
-    auto item = insertItem<DemoItem>(item);
-    item->setProperty(DemoItem::P_NODE_NAME, name);
-    item->setProperty(DemoItem::P_NODE_ITEM, itenName);
+	auto newItem = insertItem<NodeItem>(item);
+	newItem->setProperty(NodeItem::P_NODE_NAME, name);
+	newItem->setProperty(NodeItem::P_NODE_ITEM, itenName);
 }

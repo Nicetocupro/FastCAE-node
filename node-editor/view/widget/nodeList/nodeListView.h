@@ -6,7 +6,7 @@
 
 class NodeModel;
 
-class QListView
+class QListView;
 class QBoxLayout;
 class QItemSelectionModel;
 
@@ -22,12 +22,12 @@ class NodeListView : public QWidget
 
 public:
 	NodeListView(QWidget* parent = nullptr);
-    ~ContainerEditorWidget();
+	~NodeListView();
 
-    void setModel(SampleModel* model, ModelView::SessionItem* root_item = nullptr);
+	void setModel(NodeModel* model, ModelView::SessionItem* root_item = nullptr);
 
 private slots:
-    void onAdd();
+	void onAdd(QString name, QString item);
 
 private:
     std::vector<ModelView::SessionItem*> selected_items() const;
