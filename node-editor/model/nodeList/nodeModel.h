@@ -11,5 +11,8 @@ class NodeModel : public ModelView::SessionModel
 public:
 	NodeModel();
 
-	void appendItem(ModelView::SessionItem* item, QString name, QString itenName);
+	void appendItem(ModelView::SessionItem* item, std::string& name, std::string& itenName);
+
+private:
+	void populateModel();
 };

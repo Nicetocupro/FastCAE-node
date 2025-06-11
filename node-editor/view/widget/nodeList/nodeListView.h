@@ -26,8 +26,11 @@ public:
 
 	void setModel(NodeModel* model, ModelView::SessionItem* root_item = nullptr);
 
+signals:
+	void addItem(std::string& name, std::string& item);
+
 private slots:
-	void onAdd(QString name, QString item);
+	void onAdd(std::string& name, std::string& item);
 
 private:
     std::vector<ModelView::SessionItem*> selected_items() const;

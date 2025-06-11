@@ -24,6 +24,8 @@ NodeListView::NodeListView(QWidget* parent)
 	auto layout = new QVBoxLayout;
 	layout->addWidget(m_listView);
     setLayout(layout);
+
+	connect(this, &NodeListView::addItem, this, &NodeListView::onAdd);
 }
 
 NodeListView::~NodeListView() = default;
@@ -47,7 +49,7 @@ void NodeListView::setModel(NodeModel* model, ModelView::SessionItem* root_item)
     m_listView->setDragEnabled(true);
 }
 
-void NodeListView::onAdd(QString name, QString item)
+void NodeListView::onAdd(std::string& name, std::string& item)
 {
 	m_model->appendItem(m_item, name, item);
 }

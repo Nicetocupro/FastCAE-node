@@ -88,6 +88,9 @@ namespace Post {
 namespace XReport {
 	class ReportWindow;
 }
+
+class NodeModel;
+
 namespace GUI {
 	class SubWindowManager;
 	class SignalHandler;
@@ -537,6 +540,9 @@ namespace GUI {
 		void					   replaceWithMyCanvas();
 	public slots:
 		void restoreDockWidgetPositions();	  // 新增：用于恢复所有 DockWidget 的位置
+
+	private:
+		std::unique_ptr<NodeModel> m_nodeModel;
 	};
 } // namespace GUI
 #endif

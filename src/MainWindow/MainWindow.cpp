@@ -98,10 +98,14 @@
 #include "view/widget/canvasmodel.h"
 #include "view/widget/fileView.h"
 
+#include "view/widget/nodeList/nodeListWidget.h"
+#include "model/nodeList/nodeModel.h"
+
 namespace GUI {
 	MainWindow::MainWindow(bool useRibbon)
 		: SARibbonMainWindow(nullptr, useRibbon)
 		, _ui(new Ui::MainWindowRibbon)
+		, m_nodeModel(std::make_unique<NodeModel>())
 	{
 		if(useRibbon) {
 			_ui->setupRibbonUi(this);
@@ -1407,8 +1411,11 @@ namespace GUI {
 		QVBoxLayout* nodeManagerLayout = new QVBoxLayout(nodeManagerWidget);
 		nodeManagerLayout->setContentsMargins(5, 5, 5, 5);
 
-		AllNodeList* nodeManager = new AllNodeList();
-		nodeManagerLayout->addWidget(nodeManager);
+		// AllNodeList* nodeManager = new AllNodeList();
+		// nodeManagerLayout->addWidget(nodeManager);
+
+		auto nodeListWidget = new NodeListWidget(m_nodeModel.get());
+		nodeManagerLayout->addWidget(nodeListWidget);
 
 		// Step 3: Create Node Management QDockWidget
 		// Ensure nodeManagerDock is a MainWindow member variable
@@ -1450,7 +1457,8 @@ namespace GUI {
 		for(const auto& pair : allModelNames) {
 			qDebug() << QString::fromStdString(pair.first.toStdString());
 			QString modelName = QString::fromStdString(pair.first.toStdString());
-			Q_EMIT nodeManager->add_item(modelName, modelName);
+			// Q_EMIT nodeManager->add_item(modelName, modelName);
+			nodeListWidget->addItem(modelName, modelName);
 		}
 
 		// --- 布局 DockWidgets ---

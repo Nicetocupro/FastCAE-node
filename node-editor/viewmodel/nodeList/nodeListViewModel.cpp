@@ -27,18 +27,40 @@ Qt::ItemFlags NodeListViewModel::flags(const QModelIndex& index) const
 
 QMimeData* NodeListViewModel::mimeData(const QModelIndexList& index_list) const
 {
-    auto mime_data = new QMimeData;
-	auto items = ModelView::Utils::ParentItemsFromIndex(index_list);
+	auto mime_data = new QMimeData;
 
-    QStringList identifiers;
-	for (auto item : ModelView::Utils::ParentItemsFromIndex(index_list))
-        identifiers.append(QString::fromStdString(item->identifier()));
+ //    QStringList identifiers;
+	// for (auto item : ModelView::Utils::ParentItemsFromIndex(index_list))
+ //        identifiers.append(QString::fromStdString(item->identifier()));
 
-	mime_data->setData(NodeMimeType, ModelView::Utils::serialize(identifiers));
+	// mime_data->setData(NodeMimeType, ModelView::Utils::serialize(identifiers));
+	QByteArray d;
+	QDataStream stream(&d, QIODevice::WriteOnly);
+	stream << data(index_list[0]).toString();
+	mime_data->setData(NodeMimeType, d);
     return mime_data;
 }
 
 Qt::DropActions NodeListViewModel::supportedDragActions() const
 {
-    return Qt::TargetMoveAction;
+	return Qt::MoveAction;
+}
+
+bool NodeListViewModel::dropMimeData(const QMimeData* data, Qt::DropAction action, int row, int column, const QModelIndex& parent)
+{
+	if (!data->hasFormat(NodeMimeType))
+		return false;
+
+	int requested_row = parent.isValid() ? parent.row() : row;
+
+	// retrieving list of item identifiers and accessing items
+	auto identifiers = ModelView::Utils::deserialize(data->data(NodeMimeType));
+	for (const auto& id : identifiers) {
+		auto item = sessionModel()->findItem(id.toStdString());
+
+		int row = std::clamp(requested_row, 0, item->parent()->itemCount(item->tagRow().tag) - 1);
+		sessionModel()->moveItem(item, rootSessionItem(), {"", row});
+	}
+
+	return false;
 }
