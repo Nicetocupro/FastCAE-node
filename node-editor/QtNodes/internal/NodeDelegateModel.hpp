@@ -44,6 +44,9 @@ public:
     /// Name makes this model unique
     virtual QString name() const = 0;
 
+    // Maiji append 2025.6.11
+    virtual NodeShape shape() const;
+
 public:
     QJsonObject save() const override;
 
@@ -127,6 +130,7 @@ Q_SIGNALS:
     void portsInserted();
 
     void nodeUpdated();
+    
 private:
     NodeStyle _nodeStyle;
 };

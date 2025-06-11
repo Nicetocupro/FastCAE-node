@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Export.hpp"
 
@@ -32,8 +32,16 @@ Q_NAMESPACE_EXPORT(NODE_EDITOR_PUBLIC)
         InPortCount = 7,    ///< `unsigned int`
         OutPortCount = 9,   ///< `unsigned int`
         Widget = 10,        ///< Optional `QWidget*` or `nullptr`
+    // Maiji append 2025.6.11
+        NodeShape = 11,     ///< enum `NodeShape` for NodeGeometry and NodePainter
     };
 Q_ENUM_NS(NodeRole)
+
+// Maiji append 2025.6.11
+enum NodeShape
+{
+    DefaultNode, InputNode, FunctionNode, OutputNode,
+};
 
 /**
  * Specific flags regulating node features and appeaarence.

@@ -92,6 +92,11 @@ public:
     virtual QJsonObject save() const override;
     virtual void load(QJsonObject const& p) override;
 
+	QtNodes::NodeShape shape() const override
+	{
+	    return QtNodes::FunctionNode;
+	}
+
 public Q_SLOTS:
     /**
      * @brief Called when the node's graphical object is clicked.

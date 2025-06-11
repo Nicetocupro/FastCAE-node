@@ -48,18 +48,6 @@ public:
 	    return _model->_nodeCaption;
     }
 
-    // --- Getters for BaseNodeDelegateModel's protected members (non-const access) ---
-    // WARNING: Modifying these directly can have side effects.
-    // Ensure consistency, e.g., by calling initializeDataVectors() if port counts change.
-
-    std::vector<PortInfo>& getInputPorts() {
-        return _model->_inputPorts;
-    }
-
-    std::vector<PortInfo>& getOutputPorts() {
-        return _model->_outputPorts;
-    }
-
     // --- Indirect callers for BaseNodeDelegateModel's protected functions ---
 
     /**
